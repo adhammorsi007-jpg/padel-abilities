@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Padel Abilities — Tournament Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<!-- Firebase SDK (compat mode = no bundler/build step needed) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{
+  --bg:#060a0f;--surface:#0d1520;--surface2:#131d2e;--border:#1a2d45;
+  --accent:#00e5ff;--accent2:#ff3d5a;--accent3:#aaff00;
+  --text:#e8edf5;--muted:#4a6080;--gold:#f5c842;
+  --radius:8px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--accent);border-radius:2px;}
+
+/* PAGE LOADER */
+#loader{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s ease,visibility .6s ease;}
+#loader.hide{opacity:0;visibility:hidden;}
+.loader-logo{font-family:'Bebas Neue',sans-serif;font-size:52px;letter-spacing:8px;color:var(--text);margin-bottom:32px;opacity:0;animation:loaderIn 1s .2s ease forwards;}
+.loader-logo span{color:var(--accent);}
+.loader-bar{width:200px;height:2px;background:var(--border);border-radius:1px;overflow:hidden;}
+.loader-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent3));border-radius:1px;width:0;animation:loaderBar 1.2s .4s ease forwards;}
+@keyframes loaderIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes loaderBar{to{width:100%}}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 40px;background:rgba(6,10,15,0.92);backdrop-filter:blur(24px);border-bottom:1px solid rgba(26,45,69,0.6);transition:all .3s;}
+nav.scrolled{box-shadow:0 4px 40px rgba(0,0,0,0.4);}
+.nav-logo{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:4px;cursor:pointer;transition:opacity .2s;}.nav-logo:hover{opacity:.8;}.nav-logo span{color:var(--accent);}
+.nav-links{display:flex;gap:32px;list-style:none;}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;transition:color .2s;position:relative;}
+.nav-links a::after{content:'';position:absolute;bottom:-4px;left:0;width:0;height:1px;background:var(--accent);transition:width .3s;}
+.nav-links a:hover{color:var(--accent);}.nav-links a:hover::after{width:100%;}
+.nav-right{display:flex;gap:8px;align-items:center;}
+.nav-user{display:none;align-items:center;gap:10px;}
+.nav-user-name{font-size:13px;font-weight:600;color:var(--text);}
+.nav-user-avatar{width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;cursor:pointer;}
+.btn-sm{padding:8px 18px;border-radius:var(--radius);font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border:none;transition:all .2s;}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+.btn-accent{background:var(--accent);color:var(--bg);}.btn-accent:hover{background:#fff;transform:translateY(-1px);}
+.btn-red{background:transparent;color:var(--accent2);border:1px solid rgba(255,61,90,0.3);}.btn-red:hover{background:var(--accent2);color:#fff;}
+
+/* HERO */
+#hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:80px 20px 60px;position:relative;overflow:hidden;}
+.hero-bg{position:absolute;inset:0;overflow:hidden;}
+.hero-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(0,229,255,0.035) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.035) 1px,transparent 1px);background-size:60px 60px;animation:gridScroll 30s linear infinite;}
+@keyframes gridScroll{0%{transform:translateY(0)}100%{transform:translateY(60px)}}
+.hero-orb{position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none;}
+.orb1{width:500px;height:500px;background:radial-gradient(circle,rgba(0,229,255,0.08),transparent 70%);top:20%;left:30%;animation:orbFloat 8s ease-in-out infinite;}
+.orb2{width:400px;height:400px;background:radial-gradient(circle,rgba(255,61,90,0.06),transparent 70%);top:40%;right:20%;animation:orbFloat 10s ease-in-out infinite reverse;}
+@keyframes orbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-30px)}}
+.hero-content{position:relative;z-index:1;}
+.hero-pill{display:inline-flex;align-items:center;gap:8px;background:rgba(0,229,255,0.07);border:1px solid rgba(0,229,255,0.25);padding:6px 18px;border-radius:20px;font-family:'Space Mono',monospace;font-size:10px;color:var(--accent);letter-spacing:3px;text-transform:uppercase;margin-bottom:32px;}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--accent3);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+.hero-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(80px,13vw,180px);line-height:.85;letter-spacing:2px;margin-bottom:24px;}
+.hero-title .line1{display:block;}.hero-title .c1{color:var(--accent);}.hero-title .c2{color:var(--accent2);}
+.hero-sub{font-size:16px;color:var(--muted);max-width:500px;margin:0 auto 40px;line-height:1.7;font-weight:300;}
+.hero-ctas{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;}
+.btn-hero-primary{padding:14px 36px;background:var(--accent);color:var(--bg);border:none;border-radius:var(--radius);font-size:14px;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all .3s;}
+.btn-hero-primary:hover{background:#fff;transform:translateY(-3px);box-shadow:0 16px 40px rgba(0,229,255,0.25);}
+.btn-hero-outline{padding:14px 36px;background:transparent;color:var(--text);border:1px solid var(--border);border-radius:var(--radius);font-size:14px;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all .3s;}
+.btn-hero-outline:hover{border-color:var(--accent);color:var(--accent);}
+.hero-stats{display:flex;gap:0;margin-top:80px;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);}
+.hero-stat{flex:1;padding:24px 32px;text-align:center;border-right:1px solid var(--border);transition:background .2s;}.hero-stat:last-child{border-right:none;}.hero-stat:hover{background:var(--surface2);}
+.hero-stat-num{font-family:'Bebas Neue',sans-serif;font-size:44px;color:var(--accent);letter-spacing:2px;line-height:1;}
+.hero-stat-label{font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:4px;}
+
+/* REVEAL ANIMATIONS */
+.reveal{opacity:0;transform:translateY(32px);transition:opacity .7s ease,transform .7s ease;}
+.reveal.visible{opacity:1;transform:translateY(0);}
+.reveal-delay-1{transition-delay:.1s;}.reveal-delay-2{transition-delay:.2s;}.reveal-delay-3{transition-delay:.3s;}
+
+/* SECTIONS */
+section{padding:100px 20px;}.container{max-width:1140px;margin:0 auto;}
+.section-eyebrow{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:10px;}
+.section-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(44px,6vw,80px);letter-spacing:2px;line-height:.95;}
+.section-divider{height:1px;background:linear-gradient(90deg,var(--accent),transparent);margin:20px 0 52px;}
+
+/* TOURNAMENTS */
+#tournaments{background:var(--surface);}
+.tournaments-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:48px;}
+.filter-tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:var(--radius);border:1px solid var(--border);}
+.filter-tab{padding:8px 18px;border-radius:6px;border:none;background:transparent;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;}
+.filter-tab.active{background:var(--accent);color:var(--bg);}
+.tournament-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px;}
+.t-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:all .4s cubic-bezier(.34,1.2,.64,1);cursor:pointer;}
+.t-card:hover{border-color:var(--accent);transform:translateY(-6px);box-shadow:0 20px 60px rgba(0,229,255,0.08);}
+.t-card-top{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.t-tag{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;padding:4px 10px;border-radius:20px;}
+.tag-open{background:rgba(170,255,0,0.08);color:var(--accent3);border:1px solid rgba(170,255,0,0.25);}
+.tag-full{background:rgba(255,61,90,0.08);color:var(--accent2);border:1px solid rgba(255,61,90,0.25);}
+.tag-upcoming{background:rgba(0,229,255,0.08);color:var(--accent);border:1px solid rgba(0,229,255,0.25);}
+.t-date{font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);}
+.t-body{padding:24px;}
+.t-name{font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:1px;margin-bottom:4px;}
+.t-sub{font-size:13px;color:var(--muted);margin-bottom:16px;}
+.t-meta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px;}
+.t-meta-item{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;}
+.t-progress-label{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px;}
+.t-bar{height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
+.t-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent3));border-radius:2px;transition:width 1s ease;}
+.t-actions{display:flex;gap:8px;padding:16px 24px;border-top:1px solid var(--border);}
+.t-btn{flex:1;padding:10px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border:none;cursor:pointer;transition:all .2s;}
+.t-btn-p{background:var(--accent);color:var(--bg);}.t-btn-p:hover{background:#fff;}
+.t-btn-s{background:transparent;color:var(--muted);border:1px solid var(--border);}.t-btn-s:hover{border-color:var(--accent);color:var(--accent);}
+
+/* BRACKET */
+#bracket{background:var(--bg);}
+.bracket-controls{display:flex;gap:12px;align-items:center;margin-bottom:32px;flex-wrap:wrap;}
+.bracket-tabs{display:flex;gap:4px;background:var(--surface);padding:4px;border-radius:var(--radius);border:1px solid var(--border);}
+.bracket-tab{padding:9px 20px;border-radius:6px;border:none;background:transparent;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;}.bracket-tab.active{background:var(--accent);color:var(--bg);}
+.bracket-wrap{overflow-x:auto;padding-bottom:20px;}
+.bracket{display:flex;gap:40px;min-width:700px;padding:10px 0;}
+.b-round{display:flex;flex-direction:column;min-width:220px;}
+.b-round-label{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;text-align:center;}
+.b-matches{display:flex;flex-direction:column;gap:12px;justify-content:space-around;flex:1;}
+.b-match{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:border-color .2s;}.b-match:hover{border-color:rgba(0,229,255,0.3);}
+.b-team{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;transition:background .2s;}
+.b-team+.b-team{border-top:1px solid var(--border);}
+.b-team.winner{background:rgba(0,229,255,0.05);}
+.b-team.loser .b-team-name{color:var(--muted);}
+.b-seed{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);margin-right:8px;}
+.b-team-name{font-size:13px;font-weight:500;flex:1;}
+.b-team-name.tbd{color:var(--muted);font-style:italic;}
+.b-score{font-family:'Space Mono',monospace;font-size:13px;font-weight:700;min-width:20px;text-align:center;}
+.b-score.win{color:var(--accent3);}.b-score.lose{color:var(--muted);}
+
+/* LEADERBOARD */
+#leaderboard{background:var(--surface);}
+.lb-filters{display:flex;gap:8px;margin-bottom:32px;flex-wrap:wrap;}
+.lb-filter{padding:7px 16px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:11px;font-weight:600;cursor:pointer;transition:all .2s;letter-spacing:1px;text-transform:uppercase;}
+.lb-filter.active{background:var(--accent);color:var(--bg);border-color:var(--accent);}
+.lb-table{width:100%;border-collapse:collapse;}
+.lb-table th{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:12px 16px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap;}
+.lb-table td{padding:14px 16px;border-bottom:1px solid rgba(26,45,69,0.4);vertical-align:middle;}
+.lb-table tbody tr{transition:background .2s;cursor:pointer;}.lb-table tbody tr:hover{background:rgba(0,229,255,0.025);}
+.lb-rank{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--muted);width:40px;}
+.lb-rank.gold{color:var(--gold);}.lb-rank.silver{color:#b0bcc8;}.lb-rank.bronze{color:#cd7f32;}
+.lb-player{display:flex;align-items:center;gap:14px;}
+.lb-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;border:2px solid transparent;}
+.lb-info .name{font-weight:600;font-size:14px;}.lb-info .partner{font-size:11px;color:var(--muted);margin-top:2px;}
+.lb-pts{font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--accent);}
+.lb-wl{font-family:'Space Mono',monospace;font-size:12px;color:var(--muted);}.lb-wl .w{color:var(--accent3);}
+.lb-badge{padding:3px 9px;border-radius:20px;font-size:9px;font-weight:700;letter-spacing:1px;}
+.ba{background:rgba(0,229,255,0.08);color:var(--accent);border:1px solid rgba(0,229,255,0.2);}
+.bb{background:rgba(170,255,0,0.08);color:var(--accent3);border:1px solid rgba(170,255,0,0.2);}
+.bc{background:rgba(245,200,66,0.08);color:var(--gold);border:1px solid rgba(245,200,66,0.2);}
+.lb-form{display:flex;gap:3px;}
+.form-dot{width:8px;height:8px;border-radius:50%;}
+.form-w{background:var(--accent3);}.form-l{background:var(--accent2);}.form-d{background:var(--muted);}
+.lb-trend{font-size:12px;}.trend-up{color:var(--accent3);}.trend-down{color:var(--accent2);}.trend-same{color:var(--muted);}
+
+/* SCHEDULE */
+#schedule{background:var(--bg);}
+.schedule-day{margin-bottom:32px;}
+.schedule-day-title{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.match-card{display:grid;grid-template-columns:110px 1fr auto 1fr 130px;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 24px;margin-bottom:10px;transition:all .2s;cursor:pointer;}
+.match-card:hover{border-color:rgba(0,229,255,0.3);background:var(--surface2);}
+.match-card.is-live{border-color:rgba(255,61,90,0.4);animation:livePulse 3s infinite;}
+@keyframes livePulse{0%,100%{box-shadow:0 0 0 0 rgba(255,61,90,0)}50%{box-shadow:0 0 0 4px rgba(255,61,90,0.08)}}
+.m-time{font-family:'Space Mono',monospace;font-size:13px;font-weight:700;}.m-date{font-size:10px;color:var(--muted);margin-top:3px;}
+.m-team{font-weight:600;font-size:14px;}
+.m-vs{text-align:center;font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);}
+.m-result{text-align:right;}
+.m-score{font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--accent);}
+.m-court{font-size:10px;color:var(--muted);margin-top:2px;}
+.live-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:rgba(255,61,90,0.08);border:1px solid rgba(255,61,90,0.3);border-radius:20px;color:var(--accent2);font-size:10px;font-weight:700;letter-spacing:1px;animation:pulse 2s infinite;}
+.upcoming-badge{color:var(--muted);font-family:'Space Mono',monospace;font-size:10px;}
+
+/* PROFILE / MY ACCOUNT */
+#my-account{background:var(--surface);display:none;}
+#my-account.show{display:block;}
+.profile-header{display:flex;align-items:center;gap:32px;margin-bottom:48px;padding:32px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);}
+.profile-avatar-large{width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:32px;flex-shrink:0;border:3px solid var(--accent);}
+.profile-name{font-family:'Bebas Neue',sans-serif;font-size:40px;letter-spacing:2px;}
+.profile-email{color:var(--muted);font-size:14px;margin-top:4px;}
+.profile-stats{display:flex;gap:32px;margin-top:12px;}
+.profile-stat-item .num{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--accent);}.profile-stat-item .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.profile-body{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.profile-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:24px;}
+.profile-card-title{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;margin-bottom:20px;color:var(--accent);}
+.reg-item{padding:12px 0;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.reg-item:last-child{border-bottom:none;}
+.reg-name{font-weight:600;font-size:13px;}.reg-status{font-size:11px;color:var(--muted);}
+
+/* MODALS */
+.modal-overlay{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.8);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .35s ease;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:12px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;transform:translateY(24px) scale(.97);transition:transform .35s cubic-bezier(.34,1.2,.64,1);}
+.modal-overlay.open .modal{transform:translateY(0) scale(1);}
+.modal-head{padding:28px 32px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--surface);z-index:1;}
+.modal-title{font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:2px;}
+.modal-x{width:30px;height:30px;border-radius:50%;background:var(--border);border:none;color:var(--text);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:background .2s;}.modal-x:hover{background:var(--accent2);}
+.modal-body{padding:32px;}
+.f-group{margin-bottom:18px;}
+.f-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.f-label{display:block;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:7px;}
+.f-input{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:11px 14px;border-radius:6px;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .2s;}
+.f-input:focus{border-color:var(--accent);}
+select.f-input option{background:var(--bg);}
+textarea.f-input{resize:vertical;min-height:80px;}
+.f-section{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;color:var(--accent);margin:24px 0 14px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.level-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.level-opt{padding:9px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;font-size:12px;font-weight:600;text-align:center;transition:all .2s;}
+.level-opt.sel,.level-opt:hover{border-color:var(--accent);color:var(--accent);background:rgba(0,229,255,0.06);}
+.f-submit{width:100%;padding:13px;background:var(--accent);color:var(--bg);border:none;border-radius:6px;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all .2s;margin-top:6px;}
+.f-submit:hover{background:#fff;}.f-submit:disabled{background:var(--muted);cursor:not-allowed;}
+.f-alt{text-align:center;margin-top:16px;font-size:13px;color:var(--muted);}
+.f-alt a{color:var(--accent);cursor:pointer;text-decoration:none;font-weight:600;}
+.f-error{background:rgba(255,61,90,0.08);border:1px solid rgba(255,61,90,0.3);color:var(--accent2);padding:10px 14px;border-radius:6px;font-size:13px;margin-bottom:16px;display:none;}
+.f-error.show{display:block;}
+.success-wrap{text-align:center;padding:16px 0;display:none;}.success-wrap.show{display:block;}
+.success-ico{font-size:52px;margin-bottom:16px;}.success-wrap h3{font-family:'Bebas Neue',sans-serif;font-size:36px;color:var(--accent3);margin-bottom:8px;}.success-wrap p{color:var(--muted);font-size:14px;}
+
+/* TOAST */
+.toast-stack{position:fixed;bottom:24px;right:24px;z-index:600;display:flex;flex-direction:column;gap:10px;pointer-events:none;}
+.toast{background:var(--surface);border:1px solid var(--border);padding:14px 18px;border-radius:var(--radius);display:flex;align-items:center;gap:12px;min-width:260px;max-width:340px;transform:translateX(120%);transition:transform .4s cubic-bezier(.34,1.4,.64,1);pointer-events:all;}
+.toast.show{transform:translateX(0);}
+.toast-ico{font-size:18px;flex-shrink:0;}
+.toast-body strong{display:block;font-size:13px;margin-bottom:2px;}
+.toast-body span{font-size:12px;color:var(--muted);}
+
+/* ADMIN PANEL */
+#admin-overlay{display:none;position:fixed;inset:0;z-index:800;background:var(--bg);overflow-y:auto;}
+#admin-overlay.open{display:block;}
+.adm-nav{height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 32px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10;gap:16px;}
+.adm-brand{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:4px;color:var(--accent2);white-space:nowrap;}
+.adm-tabs{display:flex;gap:2px;flex-wrap:wrap;}
+.adm-tab{padding:7px 14px;border-radius:6px;border:none;background:transparent;color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;letter-spacing:1px;transition:all .2s;}.adm-tab.active{background:var(--accent2);color:#fff;}.adm-tab:hover:not(.active){color:var(--text);}
+.adm-exit{background:transparent;border:1px solid var(--border);color:var(--muted);padding:7px 14px;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;letter-spacing:1px;transition:all .2s;}.adm-exit:hover{border-color:var(--accent2);color:var(--accent2);}
+.adm-body{max-width:1100px;margin:0 auto;padding:36px 20px;}
+.adm-section{display:none;}.adm-section.active{display:block;}
+.adm-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px;}
+.adm-stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;text-align:center;}
+.adm-stat-n{font-family:'Bebas Neue',sans-serif;font-size:42px;color:var(--accent);}
+.adm-stat-l{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:4px;}
+.adm-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:20px;}
+.adm-card-title{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;margin-bottom:20px;}
+.adm-table{width:100%;border-collapse:collapse;}
+.adm-table th{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;}
+.adm-table td{padding:11px 12px;border-bottom:1px solid rgba(26,45,69,0.4);font-size:13px;vertical-align:middle;}
+.adm-table tbody tr:hover{background:rgba(0,229,255,0.02);}
+.ab{padding:3px 8px;border-radius:20px;font-size:9px;font-weight:700;letter-spacing:1px;}
+.ab-ok{background:rgba(170,255,0,0.08);color:var(--accent3);border:1px solid rgba(170,255,0,0.2);}
+.ab-warn{background:rgba(245,200,66,0.08);color:var(--gold);border:1px solid rgba(245,200,66,0.2);}
+.ab-bad{background:rgba(255,61,90,0.08);color:var(--accent2);border:1px solid rgba(255,61,90,0.2);}
+.act{padding:5px 10px;border-radius:4px;border:none;font-size:10px;font-weight:700;cursor:pointer;transition:all .2s;margin-right:3px;letter-spacing:1px;}
+.act-g{background:rgba(170,255,0,0.1);color:var(--accent3);border:1px solid rgba(170,255,0,0.2);}.act-g:hover{background:var(--accent3);color:var(--bg);}
+.act-r{background:rgba(255,61,90,0.1);color:var(--accent2);border:1px solid rgba(255,61,90,0.2);}.act-r:hover{background:var(--accent2);color:#fff;}
+.act-b{background:rgba(0,229,255,0.1);color:var(--accent);border:1px solid rgba(0,229,255,0.2);}.act-b:hover{background:var(--accent);color:var(--bg);}
+.adm-form{display:grid;gap:12px;}
+.adm-form .f-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.adm-add-btn{padding:10px 22px;background:var(--accent2);color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all .2s;}.adm-add-btn:hover{background:#ff6b85;}
+
+/* FEATURES STRIP */
+.features-strip{background:var(--surface2);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:24px 0;overflow:hidden;}
+.features-track{display:flex;gap:60px;animation:marquee 20s linear infinite;white-space:nowrap;}
+.feature-item{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);font-weight:500;flex-shrink:0;}
+.feature-item span{color:var(--accent);}
+@keyframes marquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* FOOTER */
+footer{background:var(--surface);border-top:1px solid var(--border);padding:64px 20px 32px;}
+.footer-grid{max-width:1140px;margin:0 auto;display:grid;grid-template-columns:2.5fr 1fr 1fr 1fr;gap:48px;margin-bottom:48px;}
+.footer-brand-logo{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:4px;margin-bottom:12px;}.footer-brand-logo span{color:var(--accent);}
+.footer-desc{font-size:13px;color:var(--muted);line-height:1.8;max-width:260px;}
+.footer-col h4{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--accent);text-transform:uppercase;margin-bottom:18px;}
+.footer-col ul{list-style:none;display:flex;flex-direction:column;gap:12px;}
+.footer-col ul li a{color:var(--muted);text-decoration:none;font-size:13px;transition:color .2s;}.footer-col ul li a:hover{color:var(--text);}
+.footer-bottom{max-width:1140px;margin:0 auto;border-top:1px solid var(--border);padding-top:24px;display:flex;justify-content:space-between;align-items:center;}
+.footer-copy{font-size:12px;color:var(--muted);}
+.footer-socials{display:flex;gap:8px;}
+.social-ico{width:30px;height:30px;border:1px solid var(--border);border-radius:4px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-decoration:none;transition:all .2s;}.social-ico:hover{border-color:var(--accent);color:var(--accent);}
+
+/* BRACKET / SCHEDULE EDITOR */
+.bs-match-row{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;transition:border-color .2s;}
+.bs-match-row:hover{border-color:rgba(0,229,255,0.25);}
+.bs-match-info{flex:1;min-width:200px;}
+.bs-match-teams{font-weight:600;font-size:14px;margin-bottom:4px;}
+.bs-match-meta{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);}
+.bs-match-edit{display:none;width:100%;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);}
+.bs-match-edit.open{display:grid;gap:10px;}
+.bs-match-edit .f-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.bs-match-edit input,.bs-match-edit select{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:6px;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;width:100%;transition:border-color .2s;}
+.bs-match-edit input:focus,.bs-match-edit select:focus{border-color:var(--accent);}
+.bs-match-edit select option{background:var(--bg);}
+.bs-save-btn{padding:8px 20px;background:var(--accent);color:var(--bg);border:none;border-radius:6px;font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all .2s;}.bs-save-btn:hover{background:#fff;}
+.bs-cancel-btn{padding:8px 16px;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;}.bs-cancel-btn:hover{border-color:var(--accent2);color:var(--accent2);}
+.active-rtab{background:var(--accent)!important;color:var(--bg)!important;border-color:var(--accent)!important;}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  nav{padding:0 16px;}.nav-links{display:none;}
+  .hero-stats{flex-direction:column;gap:0;}.hero-stat{border-right:none;border-bottom:1px solid var(--border);}
+  .footer-grid{grid-template-columns:1fr 1fr;}
+  .profile-body{grid-template-columns:1fr;}
+  .adm-stats{grid-template-columns:1fr 1fr;}
+  .match-card{grid-template-columns:1fr;gap:8px;text-align:center;}
+  .f-row{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-logo">PADEL<span>ABILITIES</span></div>
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+</div>
+
+<!-- NAV -->
+<nav id="main-nav">
+  <div class="nav-logo" onclick="scrollTo(0,0)">PADEL<span>ABILITIES</span></div>
+  <ul class="nav-links">
+    <li><a href="#tournaments">Tournaments</a></li>
+    <li><a href="#bracket">Bracket</a></li>
+    <li><a href="#leaderboard">Rankings</a></li>
+    <li><a href="#schedule">Schedule</a></li>
+    <li><a href="#" id="my-acc-link" style="display:none">My Account</a></li>
+  </ul>
+  <div class="nav-right">
+    <div class="nav-user" id="nav-user">
+      <div class="nav-user-name" id="nav-user-name"></div>
+      <div class="nav-user-avatar" id="nav-avatar" onclick="scrollToAccount()"></div>
+      <button class="btn-sm btn-red" onclick="logout()">Sign Out</button>
+    </div>
+    <div id="nav-auth-btns">
+      <button class="btn-sm btn-ghost" style="margin-right:6px" onclick="openModal('login')">Sign In</button>
+      <button class="btn-sm btn-accent" onclick="openModal('signup')">Create Account</button>
+    </div>
+    <button class="btn-sm btn-ghost" style="margin-left:8px;border-color:rgba(255,61,90,0.3);color:var(--muted)" onclick="openModal('admin-login')">⚙</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg">
+    <div class="hero-grid"></div>
+    <div class="hero-orb orb1"></div>
+    <div class="hero-orb orb2"></div>
+  </div>
+  <div class="hero-content">
+    <div class="hero-pill"><div class="live-dot"></div>Season 2026 — Cairo Open</div>
+    <h1 class="hero-title">
+      <span class="line1">PADEL</span>
+      <span class="c1">ABILI</span><span class="c2">TIES</span>
+    </h1>
+    <p class="hero-sub">Egypt's premier padel tournament platform. Register, compete, track your stats, and climb the rankings.</p>
+    <div class="hero-ctas">
+      <button class="btn-hero-primary" id="hero-cta-register" onclick="openModal('signup')">Create Account</button>
+      <button class="btn-hero-outline" onclick="document.getElementById('tournaments').scrollIntoView({behavior:'smooth'})">Browse Tournaments →</button>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="hero-stat-num" id="cnt-players">5</div><div class="hero-stat-label">Players</div></div>
+      <div class="hero-stat"><div class="hero-stat-num" id="cnt-matches">8</div><div class="hero-stat-label">Matches</div></div>
+      <div class="hero-stat"><div class="hero-stat-num" id="cnt-regs">0</div><div class="hero-stat-label">Registered</div></div>
+      <div class="hero-stat"><div class="hero-stat-num" id="cnt-tournaments">0</div><div class="hero-stat-label">Tournaments</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES MARQUEE -->
+<div class="features-strip">
+  <div class="features-track" id="feat-track">
+    <div class="feature-item"><span>🏆</span> Live Tournament Brackets</div>
+    <div class="feature-item"><span>📊</span> Real-Time Leaderboard</div>
+    <div class="feature-item"><span>🎾</span> Team Registration</div>
+    <div class="feature-item"><span>📅</span> Match Scheduling</div>
+    <div class="feature-item"><span>👤</span> Player Profiles</div>
+    <div class="feature-item"><span>🏅</span> Win/Loss Tracking</div>
+    <div class="feature-item"><span>📍</span> Cairo Courts</div>
+    <div class="feature-item"><span>⚡</span> Admin Controls</div>
+    <div class="feature-item"><span>🔔</span> Registration Approval</div>
+    <div class="feature-item"><span>🎯</span> Skill-Based Levels</div>
+    <!-- duplicate for seamless loop -->
+    <div class="feature-item"><span>🏆</span> Live Tournament Brackets</div>
+    <div class="feature-item"><span>📊</span> Real-Time Leaderboard</div>
+    <div class="feature-item"><span>🎾</span> Team Registration</div>
+    <div class="feature-item"><span>📅</span> Match Scheduling</div>
+    <div class="feature-item"><span>👤</span> Player Profiles</div>
+    <div class="feature-item"><span>🏅</span> Win/Loss Tracking</div>
+    <div class="feature-item"><span>📍</span> Cairo Courts</div>
+    <div class="feature-item"><span>⚡</span> Admin Controls</div>
+    <div class="feature-item"><span>🔔</span> Registration Approval</div>
+    <div class="feature-item"><span>🎯</span> Skill-Based Levels</div>
+  </div>
+</div>
+
+<!-- TOURNAMENTS -->
+<section id="tournaments">
+  <div class="container">
+    <div class="reveal"><div class="section-eyebrow">// Open & Upcoming</div></div>
+    <div class="reveal reveal-delay-1"><h2 class="section-title">TOURNAMENTS</h2><div class="section-divider"></div></div>
+    <div class="reveal reveal-delay-2">
+      <div class="tournaments-header">
+        <div class="filter-tabs">
+          <button class="filter-tab active" onclick="filterTournaments(this,'all')">All</button>
+          <button class="filter-tab" onclick="filterTournaments(this,'open')">Open</button>
+          <button class="filter-tab" onclick="filterTournaments(this,'upcoming')">Upcoming</button>
+          <button class="filter-tab" onclick="filterTournaments(this,'full')">Full</button>
+        </div>
+      </div>
+      <div class="tournament-grid" id="tournament-grid"><div style="color:var(--muted);padding:40px;text-align:center">Loading...</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- BRACKET -->
+<section id="bracket">
+  <div class="container">
+    <div class="reveal"><div class="section-eyebrow">// Live Draw</div></div>
+    <div class="reveal reveal-delay-1"><h2 class="section-title">BRACKET</h2><div class="section-divider"></div></div>
+    <div class="reveal reveal-delay-2">
+      <div class="bracket-controls">
+        <div class="bracket-tabs">
+          <button class="bracket-tab active" onclick="switchBracket(this,'QF')">Quarter-Finals</button>
+          <button class="bracket-tab" onclick="switchBracket(this,'SF')">Semi-Finals</button>
+          <button class="bracket-tab" onclick="switchBracket(this,'F')">Final</button>
+          <button class="bracket-tab" onclick="switchBracket(this,'Group')">Groups</button>
+        </div>
+      </div>
+      <div class="bracket-wrap"><div class="bracket" id="bracket-view"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- LEADERBOARD -->
+<section id="leaderboard">
+  <div class="container">
+    <div class="reveal"><div class="section-eyebrow">// Season 2026 Rankings</div></div>
+    <div class="reveal reveal-delay-1"><h2 class="section-title">LEADERBOARD</h2><div class="section-divider"></div></div>
+    <div class="reveal reveal-delay-2">
+      <div class="lb-filters">
+        <button class="lb-filter active" onclick="filterLB(this,'all')">All Levels</button>
+        <button class="lb-filter" onclick="filterLB(this,'A')">Level A</button>
+        <button class="lb-filter" onclick="filterLB(this,'B')">Level B</button>
+        <button class="lb-filter" onclick="filterLB(this,'C')">Level C</button>
+      </div>
+      <table class="lb-table">
+        <thead><tr><th>#</th><th>Player</th><th>Level</th><th>Points</th><th>W/L</th><th>Form</th><th>Trend</th></tr></thead>
+        <tbody id="lb-body"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- SCHEDULE -->
+<section id="schedule">
+  <div class="container">
+    <div class="reveal"><div class="section-eyebrow">// Fixtures & Results</div></div>
+    <div class="reveal reveal-delay-1"><h2 class="section-title">SCHEDULE</h2><div class="section-divider"></div></div>
+    <div class="reveal reveal-delay-2" id="schedule-wrap"></div>
+  </div>
+</section>
+
+<!-- MY ACCOUNT -->
+<section id="my-account">
+  <div class="container">
+    <div class="section-eyebrow">// Player Hub</div>
+    <h2 class="section-title">MY ACCOUNT</h2>
+    <div class="section-divider"></div>
+    <div class="profile-header" id="profile-header"></div>
+    <div class="profile-body" id="profile-body"></div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-brand-logo">PADEL<span>ABILITIES</span></div>
+      <p class="footer-desc">Egypt's official padel tournament hub. Competitive play, ranked matches, and community for all skill levels across Cairo.</p>
+    </div>
+    <div class="footer-col"><h4>Play</h4><ul><li><a href="#">Register</a></li><li><a href="#">Find Partner</a></li><li><a href="#">Courts</a></li><li><a href="#">Rules</a></li></ul></div>
+    <div class="footer-col"><h4>Track</h4><ul><li><a href="#">Rankings</a></li><li><a href="#">Brackets</a></li><li><a href="#">Stats</a></li><li><a href="#">History</a></li></ul></div>
+    <div class="footer-col"><h4>Info</h4><ul><li><a href="#">About</a></li><li><a href="#">Contact</a></li><li><a href="#">Sponsorship</a></li><li><a href="#">Media</a></li></ul></div>
+  </div>
+  <div class="footer-bottom">
+    <div class="footer-copy">© 2026 Padel Abilities · Cairo, Egypt</div>
+    <div class="footer-socials">
+      <a class="social-ico" href="#">in</a>
+      <a class="social-ico" href="#">tw</a>
+      <a class="social-ico" href="#">ig</a>
+    </div>
+  </div>
+</footer>
+
+<!-- SIGN UP MODAL -->
+<div class="modal-overlay" id="modal-signup">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">CREATE ACCOUNT</div><button class="modal-x" onclick="closeModal('signup')">✕</button></div>
+    <div class="modal-body">
+      <div class="f-error" id="signup-err"></div>
+      <div id="signup-form">
+        <div class="f-row">
+          <div class="f-group"><label class="f-label">First Name</label><input class="f-input" id="su-fname" placeholder="Ahmed"></div>
+          <div class="f-group"><label class="f-label">Last Name</label><input class="f-input" id="su-lname" placeholder="Hassan"></div>
+        </div>
+        <div class="f-group"><label class="f-label">Email</label><input class="f-input" type="email" id="su-email" placeholder="ahmed@example.com"></div>
+        <div class="f-group"><label class="f-label">Phone</label><input class="f-input" id="su-phone" placeholder="+20 10 xxxx xxxx"></div>
+        <div class="f-group"><label class="f-label">Password</label><input class="f-input" type="password" id="su-pass" placeholder="Min 6 characters"></div>
+        <div class="f-group">
+          <label class="f-label">Skill Level</label>
+          <div class="level-grid">
+            <button class="level-opt" onclick="pickLevel(this,'Beginner')">🌱 Beginner</button>
+            <button class="level-opt" onclick="pickLevel(this,'Intermediate')">⚡ Intermediate</button>
+            <button class="level-opt" onclick="pickLevel(this,'Advanced')">🔥 Advanced</button>
+          </div>
+          <input type="hidden" id="su-level">
+        </div>
+        <div class="f-group"><label class="f-label">Club / Team (optional)</label><input class="f-input" id="su-club" placeholder="Wadi Degla Club"></div>
+        <button class="f-submit" id="su-btn" onclick="doSignup()">CREATE ACCOUNT →</button>
+        <p class="f-alt">Already have an account? <a onclick="switchModal('signup','login')">Sign In</a></p>
+      </div>
+      <div class="success-wrap" id="signup-success">
+        <div class="success-ico">✅</div>
+        <h3>ACCOUNT CREATED!</h3>
+        <p style="margin-bottom:16px">You can now sign in with your email and password.</p>
+        <button class="f-submit" style="margin-top:8px" onclick="switchModal('signup','login')">SIGN IN NOW →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN MODAL -->
+<div class="modal-overlay" id="modal-login">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-head"><div class="modal-title">SIGN IN</div><button class="modal-x" onclick="closeModal('login')">✕</button></div>
+    <div class="modal-body">
+      <div class="f-error" id="login-err"></div>
+      <div class="f-group"><label class="f-label">Email</label><input class="f-input" type="email" id="li-email" placeholder="ahmed@example.com"></div>
+      <div class="f-group"><label class="f-label">Password</label><input class="f-input" type="password" id="li-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="f-submit" id="li-btn" onclick="doLogin()">SIGN IN →</button>
+      <p class="f-alt">No account? <a onclick="switchModal('login','signup')">Create one</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- REGISTER TOURNAMENT MODAL -->
+<div class="modal-overlay" id="modal-reg">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">REGISTER</div><button class="modal-x" onclick="closeModal('reg')">✕</button></div>
+    <div class="modal-body">
+      <div id="reg-form">
+        <div class="f-group"><label class="f-label">Tournament</label><select class="f-input" id="reg-tid"><option value="">— Select —</option></select></div>
+        <div class="f-group"><label class="f-label">Category</label>
+          <select class="f-input" id="reg-cat" onchange="toggleP2(this.value)">
+            <option>Singles</option><option>Doubles</option><option>Mixed Doubles</option>
+          </select>
+        </div>
+        <div class="f-section">Your Details</div>
+        <div class="f-row">
+          <div class="f-group"><label class="f-label">Name</label><input class="f-input" id="reg-p1name" placeholder="Auto-filled if logged in"></div>
+          <div class="f-group"><label class="f-label">Email</label><input class="f-input" id="reg-p1email" placeholder="Auto-filled if logged in"></div>
+        </div>
+        <div id="reg-p2-section">
+          <div class="f-section">Partner</div>
+          <div class="f-row">
+            <div class="f-group"><label class="f-label">Partner Name</label><input class="f-input" id="reg-p2name" placeholder="Partner's full name"></div>
+            <div class="f-group"><label class="f-label">Partner Email</label><input class="f-input" id="reg-p2email" placeholder="partner@example.com"></div>
+          </div>
+        </div>
+        <div class="f-group"><label class="f-label">Team / Club</label><input class="f-input" id="reg-team" placeholder="Optional"></div>
+        <div class="f-group"><label class="f-label">Notes</label><textarea class="f-input" id="reg-notes" placeholder="Any special requests..."></textarea></div>
+        <button class="f-submit" id="reg-btn" onclick="submitReg()">SUBMIT REGISTRATION →</button>
+      </div>
+      <div class="success-wrap" id="reg-success">
+        <div class="success-ico">✅</div>
+        <h3>REGISTERED!</h3>
+        <p>Your registration is pending admin approval. You'll be notified once confirmed.</p>
+        <button class="f-submit" style="margin-top:20px" onclick="closeModal('reg')">DONE</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN LOGIN MODAL -->
+<div class="modal-overlay" id="modal-admin-login">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-head"><div class="modal-title" style="color:var(--accent2)">ADMIN ACCESS</div><button class="modal-x" onclick="closeModal('admin-login')">✕</button></div>
+    <div class="modal-body">
+      <div class="f-error" id="adm-login-err"></div>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:20px">Restricted to the site owner. Sign in with your admin account first, then click below.</p>
+      <button class="f-submit" style="background:var(--accent2)" onclick="doAdminLogin()">ENTER ADMIN PANEL →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="admin-overlay">
+  <div class="adm-nav">
+    <div class="adm-brand">⚙ ADMIN</div>
+    <div class="adm-tabs">
+      <button class="adm-tab active" onclick="admSwitch(this,'overview')">Overview</button>
+      <button class="adm-tab" onclick="admSwitch(this,'registrations')">Registrations</button>
+      <button class="adm-tab" onclick="admSwitch(this,'tournaments')">Tournaments</button>
+      <button class="adm-tab" onclick="admSwitch(this,'bracket-schedule')" style="color:var(--accent)">Bracket &amp; Schedule</button>
+      <button class="adm-tab" onclick="admSwitch(this,'matches')">Matches</button>
+      <button class="adm-tab" onclick="admSwitch(this,'players')">Players</button>
+      <button class="adm-tab" onclick="admSwitch(this,'accounts')">Accounts</button>
+    </div>
+    <button class="adm-exit" onclick="closeAdmin()">✕ Exit</button>
+  </div>
+  <div class="adm-body">
+
+    <div class="adm-section active" id="adm-overview">
+      <div class="adm-stats">
+        <div class="adm-stat"><div class="adm-stat-n" id="as-regs">—</div><div class="adm-stat-l">Registrations</div></div>
+        <div class="adm-stat"><div class="adm-stat-n" id="as-pending">—</div><div class="adm-stat-l">Pending</div></div>
+        <div class="adm-stat"><div class="adm-stat-n" id="as-tournaments">—</div><div class="adm-stat-l">Tournaments</div></div>
+        <div class="adm-stat"><div class="adm-stat-n" id="as-players">—</div><div class="adm-stat-l">Players</div></div>
+      </div>
+      <div class="adm-card">
+        <div class="adm-card-title">Recent Registrations</div>
+        <table class="adm-table"><thead><tr><th>Player</th><th>Tournament</th><th>Level</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody id="adm-recent-regs"></tbody></table>
+      </div>
+    </div>
+
+    <div class="adm-section" id="adm-registrations">
+      <div class="adm-card">
+        <div class="adm-card-title">All Registrations</div>
+        <table class="adm-table"><thead><tr><th>Player 1</th><th>Player 2</th><th>Tournament</th><th>Category</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="adm-all-regs"></tbody></table>
+      </div>
+    </div>
+
+    <div class="adm-section" id="adm-tournaments">
+      <div class="adm-card">
+        <div class="adm-card-title">Add Tournament</div>
+        <div class="adm-form">
+          <div class="f-row"><div class="f-group"><label class="f-label">Name</label><input class="f-input" id="tn-name" placeholder="Cairo Open 2025"></div><div class="f-group"><label class="f-label">Category</label><select class="f-input" id="tn-cat"><option>Singles</option><option>Doubles</option><option>Mixed</option><option>Open</option></select></div></div>
+          <div class="f-row"><div class="f-group"><label class="f-label">Date</label><input class="f-input" id="tn-date" placeholder="Jun 14–16, 2025"></div><div class="f-group"><label class="f-label">Location</label><input class="f-input" id="tn-loc" placeholder="Wadi Degla Club"></div></div>
+          <div class="f-row"><div class="f-group"><label class="f-label">Prize</label><input class="f-input" id="tn-prize" placeholder="EGP 15,000"></div><div class="f-group"><label class="f-label">Level</label><select class="f-input" id="tn-level"><option>Beginner</option><option>A</option><option>B</option><option>C</option><option>A+B</option><option>All Levels</option></select></div></div>
+          <div class="f-row"><div class="f-group"><label class="f-label">Max Teams</label><input class="f-input" type="number" id="tn-max" value="32"></div><div class="f-group"><label class="f-label">Status</label><select class="f-input" id="tn-status"><option value="open">Open</option><option value="upcoming">Upcoming</option><option value="full">Full</option></select></div></div>
+          <button class="adm-add-btn" onclick="addTournament()">+ ADD TOURNAMENT</button>
+        </div>
+      </div>
+      <div class="adm-card">
+        <div class="adm-card-title">All Tournaments</div>
+        <table class="adm-table"><thead><tr><th>Name</th><th>Date</th><th>Location</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="adm-tournaments-body"></tbody></table>
+      </div>
+    </div>
+
+    <div class="adm-section" id="adm-matches">
+      <div class="adm-card">
+        <div class="adm-card-title">Add / Update Match</div>
+        <div class="adm-form">
+          <div class="f-row"><div class="f-group"><label class="f-label">Team 1</label><input class="f-input" id="m-t1" placeholder="Player A / B"></div><div class="f-group"><label class="f-label">Team 2</label><input class="f-input" id="m-t2" placeholder="Player C / D"></div></div>
+          <div class="f-row"><div class="f-group"><label class="f-label">Score 1</label><input class="f-input" type="number" id="m-s1" placeholder="6"></div><div class="f-group"><label class="f-label">Score 2</label><input class="f-input" type="number" id="m-s2" placeholder="4"></div></div>
+          <div class="f-row"><div class="f-group"><label class="f-label">Round</label><select class="f-input" id="m-round"><option>QF</option><option>SF</option><option>F</option><option>Group</option></select></div><div class="f-group"><label class="f-label">Court</label><input class="f-input" id="m-court" placeholder="Court A"></div></div>
+          <div class="f-row"><div class="f-group"><label class="f-label">Date</label><input class="f-input" id="m-date" placeholder="Sat Jun 14"></div><div class="f-group"><label class="f-label">Time</label><input class="f-input" id="m-time" placeholder="10:00 AM"></div></div>
+          <div class="f-group"><label class="f-label">Status</label><select class="f-input" id="m-status"><option value="upcoming">Upcoming</option><option value="live">Live</option><option value="done">Done</option></select></div>
+          <button class="adm-add-btn" onclick="addMatch()">+ SAVE MATCH</button>
+        </div>
+      </div>
+      <div class="adm-card">
+        <div class="adm-card-title">All Matches</div>
+        <table class="adm-table"><thead><tr><th>Teams</th><th>Score</th><th>Round</th><th>Date/Time</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="adm-matches-body"></tbody></table>
+      </div>
+    </div>
+
+    <div class="adm-section" id="adm-bracket-schedule">
+      <!-- SUB-TABS -->
+      <div style="display:flex;gap:6px;margin-bottom:24px;">
+        <button class="adm-add-btn" id="bs-tab-bracket" onclick="bsSwitch('bracket')" style="background:var(--accent);color:var(--bg)">🏆 Bracket</button>
+        <button class="adm-add-btn" id="bs-tab-schedule" onclick="bsSwitch('schedule')" style="background:var(--surface2);border:1px solid var(--border);color:var(--muted)">📅 Schedule</button>
+      </div>
+
+      <!-- BRACKET EDITOR -->
+      <div id="bs-bracket-panel">
+        <div class="adm-card">
+          <div class="adm-card-title">BRACKET EDITOR</div>
+          <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Select a round below, then click any match to edit it inline. Changes save to Firestore and update the public bracket instantly.</p>
+          <div style="display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap;" id="bs-round-tabs">
+            <button class="act act-b bs-rtab active-rtab" onclick="bsLoadRound(this,'QF')">Quarter-Finals</button>
+            <button class="act act-b bs-rtab" onclick="bsLoadRound(this,'SF')">Semi-Finals</button>
+            <button class="act act-b bs-rtab" onclick="bsLoadRound(this,'F')">Final</button>
+            <button class="act act-b bs-rtab" onclick="bsLoadRound(this,'Group')">Groups</button>
+          </div>
+          <div id="bs-bracket-list" style="display:flex;flex-direction:column;gap:12px;"></div>
+        </div>
+      </div>
+
+      <!-- SCHEDULE EDITOR -->
+      <div id="bs-schedule-panel" style="display:none;">
+        <div class="adm-card">
+          <div class="adm-card-title">SCHEDULE EDITOR</div>
+          <p style="color:var(--muted);font-size:13px;margin-bottom:16px">All matches listed by date. Click <strong style="color:var(--accent)">Edit</strong> on any match to update time, court, teams, scores and status. Changes update the public schedule instantly.</p>
+          <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center;">
+            <select class="f-input" id="bs-filter-status" style="max-width:160px" onchange="bsRenderScheduleList()">
+              <option value="all">All Statuses</option>
+              <option value="upcoming">Upcoming</option>
+              <option value="live">Live</option>
+              <option value="done">Done</option>
+            </select>
+            <select class="f-input" id="bs-filter-round" style="max-width:160px" onchange="bsRenderScheduleList()">
+              <option value="all">All Rounds</option>
+              <option value="QF">Quarter-Finals</option>
+              <option value="SF">Semi-Finals</option>
+              <option value="F">Final</option>
+              <option value="Group">Groups</option>
+            </select>
+            <button class="act act-g" onclick="bsLoadAllMatches()" style="margin-left:auto">↻ Refresh</button>
+          </div>
+          <div id="bs-schedule-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="adm-section" id="adm-players">
+      <div class="adm-card">
+        <div class="adm-card-title">Add Player to Leaderboard</div>
+        <div class="adm-form">
+          <div class="f-row"><div class="f-group"><label class="f-label">Player Name</label><input class="f-input" id="pl-name" placeholder="Ahmed Karim"></div><div class="f-group"><label class="f-label">Partner</label><input class="f-input" id="pl-partner" placeholder="Omar Youssef"></div></div>
+          <div class="f-row"><div class="f-group"><label class="f-label">Level</label><select class="f-input" id="pl-level"><option>A</option><option>B</option><option>C</option></select></div><div class="f-group"><label class="f-label">Points</label><input class="f-input" type="number" id="pl-pts" value="0"></div></div>
+          <div class="f-row"><div class="f-group"><label class="f-label">Wins</label><input class="f-input" type="number" id="pl-wins" value="0"></div><div class="f-group"><label class="f-label">Losses</label><input class="f-input" type="number" id="pl-losses" value="0"></div></div>
+          <button class="adm-add-btn" onclick="addPlayer()">+ ADD PLAYER</button>
+        </div>
+      </div>
+      <div class="adm-card">
+        <div class="adm-card-title">Leaderboard Players</div>
+        <table class="adm-table"><thead><tr><th>Name</th><th>Partner</th><th>Level</th><th>Points</th><th>W/L</th><th>Actions</th></tr></thead>
+        <tbody id="adm-players-body"></tbody></table>
+      </div>
+    </div>
+
+    <div class="adm-section" id="adm-accounts">
+      <div class="adm-card">
+        <div class="adm-card-title">Registered Accounts</div>
+        <table class="adm-table"><thead><tr><th>Name</th><th>Email</th><th>Level</th><th>Club</th><th>Joined</th></tr></thead>
+        <tbody id="adm-accounts-body"></tbody></table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TOAST STACK -->
+<div class="toast-stack" id="toast-stack"></div>
+
+<script>
+	// ════════════════════════════════════════════════════
+	// FIREBASE CONFIG — replace these values with your own
+	// from Firebase Console → Project Settings → Your apps
+	// ════════════════════════════════════════════════════
+	const firebaseConfig = {
+	apiKey:            "AIzaSyBzWnjtep7ZYp-IL8r6UjbKA5KD83W3_xY",
+	authDomain:        "padel-abilities.firebaseapp.com",
+	projectId:         "padel-abilities",
+	storageBucket:     "padel-abilities.firebasestorage.app",
+	messagingSenderId: "51230718493",
+	appId:             "1:51230718493:web:6422131cd38cab8edde4f4"
+	};
+	firebase.initializeApp(firebaseConfig);
+	const auth = firebase.auth();
+	const db   = firebase.firestore();
+
+	// ── GLOBALS ──
+	let currentUser = null;
+	let currentUserProfile = null;
+	let _allMatches = [];
+	let _allPlayers = [];
+	let _currentRound = 'QF';
+	let _currentLBFilter = 'all';
+	let _currentTFilter = 'all';
+
+	// ── LOADER ──
+	window.addEventListener('load', () => {
+	setTimeout(() => {
+	document.getElementById('loader').classList.add('hide');
+	initReveal();
+	}, 1600);
+	});
+
+	// ── SCROLL NAV ──
+	window.addEventListener('scroll', () => {
+	document.getElementById('main-nav').classList.toggle('scrolled', window.scrollY > 20);
+	});
+
+	// ── REVEAL ON SCROLL ──
+	function initReveal() {
+	const els = document.querySelectorAll('.reveal');
+	const obs = new IntersectionObserver((entries) => {
+	entries.forEach(e => { if(e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+	}, { threshold: 0.15 });
+	els.forEach(el => obs.observe(el));
+	}
+
+	// ── TOAST ──
+	function showToast(title, msg, icon='🎾', color='var(--accent3)') {
+	const stack = document.getElementById('toast-stack');
+	const t = document.createElement('div');
+	t.className = 'toast';
+	t.style.borderColor = color;
+	t.innerHTML = `<div class="toast-ico">${icon}</div><div class="toast-body"><strong style="color:${color}">${title}</strong><span>${msg}</span></div>`;
+  stack.appendChild(t);
+  requestAnimationFrame(() => { requestAnimationFrame(() => t.classList.add('show')); });
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 500); }, 4000);
+}
+
+// ── MODALS ──
+function openModal(id) {
+  document.getElementById('modal-'+id).classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  document.getElementById('modal-'+id).classList.remove('open');
+  document.body.style.overflow = '';
+}
+function switchModal(from, to) { closeModal(from); setTimeout(() => openModal(to), 200); }
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if(e.target===o) { const id=o.id.replace('modal-',''); closeModal(id); } });
+});
+
+// ── AUTH ──
+let _authHandlerBusy = false;
+
+// ── AUTH STATE ──
+auth.onAuthStateChanged(async (user) => {
+  if (_authHandlerBusy) return;
+  currentUser = user || null;
+  if (currentUser) {
+    try { await loadUserProfile(); } catch(e) {}
+    updateNavForUser();
+    updateHeroForUser();
+    try { loadMyAccount(); } catch(e) {}
+  } else {
+    currentUserProfile = null;
+    updateNavForGuest();
+    updateHeroForGuest();
+    const ma = document.getElementById('my-account');
+    if (ma) ma.classList.remove('show');
+    const mal = document.getElementById('my-acc-link');
+    if (mal) mal.style.display = 'none';
+  }
+});
+
+async function loadUserProfile() {
+  if (!currentUser) return;
+  const snap = await db.collection('user_profiles').doc(currentUser.uid).get();
+  currentUserProfile = snap.exists ? { id: currentUser.uid, ...snap.data() } : null;
+}
+
+function updateNavForUser() {
+  const authBtns = document.getElementById('nav-auth-btns');
+  const nu = document.getElementById('nav-user');
+  if (!authBtns || !nu) return;
+  authBtns.style.display = 'none';
+  nu.style.display = 'flex';
+  const name = currentUserProfile?.full_name || currentUser.email.split('@')[0];
+  document.getElementById('nav-user-name').textContent = name;
+  document.getElementById('nav-avatar').textContent = name[0].toUpperCase();
+  const mal = document.getElementById('my-acc-link');
+  if (mal) mal.style.display = '';
+}
+function updateNavForGuest() {
+  const authBtns = document.getElementById('nav-auth-btns');
+  const nu = document.getElementById('nav-user');
+  if (authBtns) authBtns.style.display = '';
+  if (nu) nu.style.display = 'none';
+}
+function updateHeroForUser() {
+  const btn = document.getElementById('hero-cta-register');
+  if (!btn) return;
+  btn.textContent = 'Browse Tournaments';
+  btn.onclick = () => document.getElementById('tournaments').scrollIntoView({behavior:'smooth'});
+}
+function updateHeroForGuest() {
+  const btn = document.getElementById('hero-cta-register');
+  if (!btn) return;
+  btn.textContent = 'Create Account';
+  btn.onclick = () => openModal('signup');
+}
+function scrollToAccount() {
+  document.getElementById('my-account').scrollIntoView({behavior:'smooth'});
+}
+
+async function doSignup() {
+  const fname = document.getElementById('su-fname').value.trim();
+  const lname = document.getElementById('su-lname').value.trim();
+  const email = document.getElementById('su-email').value.trim();
+  const pass  = document.getElementById('su-pass').value;
+  const level = document.getElementById('su-level').value;
+  const phone = document.getElementById('su-phone').value.trim();
+  const club  = document.getElementById('su-club').value.trim();
+  const err   = document.getElementById('signup-err');
+  err.classList.remove('show');
+  if (!fname || !email || !pass || !level) {
+    err.textContent = 'Please fill all required fields and select a skill level.';
+    err.classList.add('show'); return;
+  }
+  if (pass.length < 6) {
+    err.textContent = 'Password must be at least 6 characters.';
+    err.classList.add('show'); return;
+  }
+  const btn = document.getElementById('su-btn');
+  btn.disabled = true; btn.textContent = 'Creating...';
+  try {
+    _authHandlerBusy = true;
+    const cred = await auth.createUserWithEmailAndPassword(email, pass);
+    const full_name = (fname + ' ' + lname).trim();
+    await cred.user.updateProfile({ displayName: full_name });
+    await db.collection('user_profiles').doc(cred.user.uid).set({
+      full_name, email, phone, level, club,
+      created_at: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    document.getElementById('signup-form').style.display = 'none';
+    document.getElementById('signup-success').classList.add('show');
+  } catch(e) {
+    const msgs = {
+      'auth/email-already-in-use': 'This email is already registered.',
+      'auth/invalid-email': 'Invalid email address.',
+      'auth/weak-password': 'Password is too weak (min 6 characters).',
+    };
+    err.textContent = msgs[e.code] || e.message;
+    err.classList.add('show');
+  } finally {
+    _authHandlerBusy = false;
+    btn.disabled = false; btn.textContent = 'CREATE ACCOUNT →';
+  }
+}
+
+async function doLogin() {
+  const email = document.getElementById('li-email').value.trim();
+  const pass  = document.getElementById('li-pass').value;
+  const err   = document.getElementById('login-err');
+  err.classList.remove('show');
+  if (!email || !pass) {
+    err.textContent = 'Please enter your email and password.';
+    err.classList.add('show'); return;
+  }
+  const btn = document.getElementById('li-btn');
+  btn.disabled = true; btn.textContent = 'Signing in...';
+  try {
+    _authHandlerBusy = true;
+    const cred = await auth.signInWithEmailAndPassword(email, pass);
+    currentUser = cred.user;
+    _authHandlerBusy = false;
+    await loadUserProfile();
+    updateNavForUser();
+    updateHeroForUser();
+    loadMyAccount();
+    closeModal('login');
+    showToast('Welcome back!', 'Signed in successfully.', '👋', 'var(--accent3)');
+  } catch(e) {
+    const msgs = {
+      'auth/user-not-found':  'No account found with this email.',
+      'auth/wrong-password':  'Incorrect password.',
+      'auth/invalid-email':   'Invalid email address.',
+      'auth/too-many-requests': 'Too many attempts. Try again later.',
+      'auth/invalid-credential': 'Incorrect email or password.',
+    };
+    err.textContent = msgs[e.code] || e.message;
+    err.classList.add('show');
+  } finally {
+    _authHandlerBusy = false;
+    btn.disabled = false; btn.textContent = 'SIGN IN →';
+  }
+}
+
+async function logout() {
+  _authHandlerBusy = true;
+  await auth.signOut();
+  currentUser = null; currentUserProfile = null;
+  _authHandlerBusy = false;
+  updateNavForGuest(); updateHeroForGuest();
+  const ma = document.getElementById('my-account');
+  if (ma) ma.classList.remove('show');
+  showToast('Signed out', 'See you on the court!', '🎾', 'var(--muted)');
+}
+
+// ── LEVEL PICK ──
+function pickLevel(btn, val) {
+  document.querySelectorAll('.level-opt').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  document.getElementById('su-level').value = val;
+}
+
+// ── TOURNAMENTS ──
+let _allTournaments = [];
+async function loadTournaments() {
+  const snap = await db.collection('tournaments').orderBy('created_at','desc').get();
+  _allTournaments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  // Count registrations per tournament
+  const regSnap = await db.collection('registrations').get();
+  const counts = {};
+  regSnap.docs.forEach(d => {
+    const tid = d.data().tournament_id;
+    counts[tid] = (counts[tid] || 0) + 1;
+  });
+  _allTournaments._counts = counts;
+  const sel = document.getElementById('reg-tid');
+  sel.innerHTML = '<option value="">— Choose —</option>' +
+    _allTournaments.filter(t=>t.status==='open').map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+  document.getElementById('cnt-tournaments').textContent = _allTournaments.length;
+  renderTournaments();
+}
+
+function renderTournaments() {
+  const counts = _allTournaments._counts || {};
+  const filtered = _currentTFilter==='all' ? _allTournaments : _allTournaments.filter(t=>t.status===_currentTFilter);
+  const grid = document.getElementById('tournament-grid');
+  if (!filtered.length) { grid.innerHTML=`<div style="color:var(--muted);padding:60px;text-align:center;grid-column:1/-1"><div style="font-size:48px;margin-bottom:16px">🏆</div><p>No tournaments here yet. Admin will add them soon.</p></div>`; return; }
+  grid.innerHTML = filtered.map(t => {
+    const tc = t.status==='open'?'tag-open':t.status==='full'?'tag-full':'tag-upcoming';
+    const tl = t.status==='open'?'Registration Open':t.status==='full'?'Slots Full':'Coming Soon';
+    const reg = counts[t.id]||0;
+    const pct = Math.min(100, Math.round(reg/(t.max_teams||32)*100));
+    return `<div class="t-card">
+      <div class="t-card-top"><span class="t-tag ${tc}">${tl}</span><span class="t-date">${t.date||'TBD'}</span></div>
+      <div class="t-body">
+        <div class="t-name">${t.name}</div>
+        <div class="t-sub">${t.category||''} · Level ${t.level||'—'}</div>
+        <div class="t-meta">
+          <span class="t-meta-item">📍 ${t.location||'TBD'}</span>
+          <span class="t-meta-item">🏆 ${t.prize||'—'}</span>
+        </div>
+        <div class="t-progress-label"><span>Registered</span><span>${reg} / ${t.max_teams||32}</span></div>
+        <div class="t-bar"><div class="t-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="t-actions">
+        ${t.status==='open'
+          ? `<button class="t-btn t-btn-p" onclick="openRegFor('${t.id}')">Register</button>`
+          : `<button class="t-btn t-btn-s" disabled>${t.status==='full'?'Full':'Coming Soon'}</button>`}
+        <button class="t-btn t-btn-s">Details</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterTournaments(btn, filter) {
+  document.querySelectorAll('.filter-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  _currentTFilter = filter;
+  renderTournaments();
+}
+
+function openRegFor(id) {
+  if (!currentUser) { showToast('Sign in required','Create an account or sign in to register.','🔒','var(--accent2)'); openModal('login'); return; }
+  openModal('reg');
+  document.getElementById('reg-tid').value = id;
+  if (currentUserProfile) {
+    document.getElementById('reg-p1name').value = currentUserProfile.full_name || '';
+    document.getElementById('reg-p1email').value = currentUserProfile.email || '';
+  }
+}
+function toggleP2(val) { document.getElementById('reg-p2-section').style.display = val==='Singles'?'none':''; }
+
+async function submitReg() {
+  const tid = document.getElementById('reg-tid').value;
+  const p1n = document.getElementById('reg-p1name').value.trim();
+  const p1e = document.getElementById('reg-p1email').value.trim();
+  if (!tid||!p1n||!p1e) { showToast('Missing fields','Fill all required fields.','⚠️','var(--accent2)'); return; }
+  const btn = document.getElementById('reg-btn');
+  btn.disabled=true; btn.textContent='Submitting...';
+  try {
+    await db.collection('registrations').add({
+      tournament_id: tid,
+      user_id: currentUser?.uid || null,
+      p1_name: p1n, p1_email: p1e,
+      p1_level: currentUserProfile?.level || '—',
+      p2_name: document.getElementById('reg-p2name').value.trim(),
+      p2_email: document.getElementById('reg-p2email').value.trim(),
+      team_name: document.getElementById('reg-team').value.trim(),
+      notes: document.getElementById('reg-notes').value.trim(),
+      status: 'pending',
+      created_at: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    document.getElementById('reg-form').style.display='none';
+    document.getElementById('reg-success').classList.add('show');
+    showToast('Registered!',`Good luck ${p1n.split(' ')[0]}!`,'🎾');
+    loadTournaments();
+    if(currentUser) loadMyAccount();
+  } catch(e) {
+    showToast('Error','Registration failed: '+e.message,'❌','var(--accent2)');
+  } finally {
+    btn.disabled=false; btn.textContent='SUBMIT REGISTRATION →';
+  }
+}
+
+// ── LEADERBOARD ──
+const STATIC_PLAYERS = [
+  { name:'Player Alpha', partner:'Player Beta', level:'A', points:2840, wins:18, losses:3, titles:2, color:'#00e5ff', form:['W','W','W','L','W'] },
+  { name:'Player Gamma', partner:'Player Delta', level:'A', points:2640, wins:15, losses:5, titles:1, color:'#ff3d5a', form:['W','L','W','W','W'] },
+  { name:'Player Epsilon', partner:'Player Zeta', level:'B', points:2210, wins:13, losses:6, titles:0, color:'#aaff00', form:['W','W','L','W','L'] },
+  { name:'Player Eta', partner:'Player Theta', level:'B', points:1980, wins:11, losses:8, titles:0, color:'#f5c842', form:['L','W','W','L','W'] },
+  { name:'Player Iota', partner:'Player Kappa', level:'C', points:1420, wins:8, losses:11, titles:0, color:'#a78bfa', form:['W','L','L','W','L'] },
+];
+
+async function loadLeaderboard() {
+  const snap = await db.collection('players').orderBy('points','desc').get();
+  if (!snap.empty) {
+    _allPlayers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } else {
+    _allPlayers = STATIC_PLAYERS;
+    // Seed static players into Firestore
+    const batch = db.batch();
+    STATIC_PLAYERS.forEach(p => {
+      const ref = db.collection('players').doc();
+      batch.set(ref, { ...p, form: JSON.stringify(p.form), created_at: firebase.firestore.FieldValue.serverTimestamp() });
+    });
+    await batch.commit();
+  }
+  document.getElementById('cnt-players').textContent = _allPlayers.length;
+  renderLeaderboard();
+}
+
+function renderLeaderboard() {
+  const filtered = _currentLBFilter==='all' ? _allPlayers : _allPlayers.filter(p=>p.level===_currentLBFilter);
+  const tbody = document.getElementById('lb-body');
+  if (!filtered.length) { tbody.innerHTML=`<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:40px">No players at this level.</td></tr>`; return; }
+  tbody.innerHTML = filtered.map((p,i) => {
+    const rank = i+1;
+    const rc = rank===1?'gold':rank===2?'silver':rank===3?'bronze':'';
+    const lc = p.level==='A'?'ba':p.level==='B'?'bb':'bc';
+    const color = p.color||'#00e5ff';
+    const init = (p.name||'?').split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase();
+    const form = (p.form ? (typeof p.form==='string'?JSON.parse(p.form):p.form) : ['W','W','L','W','W']);
+    const formHtml = form.map(f=>`<div class="form-dot form-${f.toLowerCase()}"></div>`).join('');
+    const trends = ['↑','→','↓'];
+    const trend = trends[rank%3];
+    const trendClass = trend==='↑'?'trend-up':trend==='↓'?'trend-down':'trend-same';
+    return `<tr>
+      <td><div class="lb-rank ${rc}">${rank}</div></td>
+      <td><div class="lb-player">
+        <div class="lb-avatar" style="background:${color}18;color:${color};border-color:${color}33">${init}</div>
+        <div class="lb-info"><div class="name">${p.name}</div><div class="partner">${p.partner?'w/ '+p.partner:''}</div></div>
+      </div></td>
+      <td><span class="lb-badge ${lc}">${p.level}</span></td>
+      <td><div class="lb-pts">${(p.points||0).toLocaleString()}</div></td>
+      <td><div class="lb-wl"><span class="w">${p.wins||0}W</span> / ${p.losses||0}L</div></td>
+      <td><div class="lb-form">${formHtml}</div></td>
+      <td><span class="lb-trend ${trendClass}">${trend}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function filterLB(btn, filter) {
+  document.querySelectorAll('.lb-filter').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  _currentLBFilter = filter;
+  renderLeaderboard();
+}
+
+// ── MATCHES / SCHEDULE ──
+const TEST_MATCHES = [
+  { id:'t1', team1:'Team A', team2:'Team B', score1:6, score2:3, round:'QF', court:'Court 1', match_date:'Sat Jun 13', match_time:'10:00 AM', status:'done' },
+  { id:'t2', team1:'Team C', team2:'Team D', score1:7, score2:5, round:'QF', court:'Court 2', match_date:'Sat Jun 13', match_time:'11:30 AM', status:'done' },
+  { id:'t3', team1:'Team E', team2:'Team F', score1:null, score2:null, round:'QF', court:'Court 1', match_date:'Sat Jun 13', match_time:'1:00 PM', status:'live' },
+  { id:'t4', team1:'Team G', team2:'Team H', score1:null, score2:null, round:'QF', court:'Court 2', match_date:'Sat Jun 13', match_time:'2:30 PM', status:'upcoming' },
+  { id:'t5', team1:'Team A', team2:'Team C', score1:null, score2:null, round:'SF', court:'Court 1', match_date:'Sun Jun 14', match_time:'11:00 AM', status:'upcoming' },
+  { id:'t6', team1:'TBD', team2:'TBD', score1:null, score2:null, round:'SF', court:'Court 2', match_date:'Sun Jun 14', match_time:'2:00 PM', status:'upcoming' },
+  { id:'t7', team1:'TBD', team2:'TBD', score1:null, score2:null, round:'F', court:'Centre Court', match_date:'Mon Jun 15', match_time:'4:00 PM', status:'upcoming' },
+  { id:'t8', team1:'Team A', team2:'Team B', score1:null, score2:null, round:'Group', court:'Court 3', match_date:'Fri Jun 12', match_time:'6:00 PM', status:'upcoming' },
+];
+
+async function loadMatches() {
+  const snap = await db.collection('matches').orderBy('created_at','desc').get();
+  _allMatches = !snap.empty
+    ? snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    : TEST_MATCHES;
+  document.getElementById('cnt-matches').textContent = _allMatches.length;
+  renderSchedule();
+  renderBracket(_currentRound);
+}
+
+function renderSchedule() {
+  const wrap = document.getElementById('schedule-wrap');
+  const groups = {};
+  _allMatches.forEach(m => {
+    const d = m.match_date || 'TBD';
+    if (!groups[d]) groups[d] = [];
+    groups[d].push(m);
+  });
+  wrap.innerHTML = Object.keys(groups).map(day => `
+    <div class="schedule-day">
+      <div class="schedule-day-title">${day}</div>
+      ${groups[day].map(m => `
+        <div class="match-card ${m.status==='live'?'is-live':''}">
+          <div class="m-time">${m.match_time||'TBD'}<div class="m-date">${m.court||''}</div></div>
+          <div class="m-team">${m.team1||'TBD'}</div>
+          <div class="m-vs">VS</div>
+          <div class="m-team">${m.team2||'TBD'}</div>
+          <div class="m-result">
+            ${m.status==='live' ? `<div class="live-badge"><div class="live-dot" style="width:5px;height:5px;background:var(--accent2);border-radius:50%;animation:pulse 2s infinite"></div>LIVE</div>` :
+              m.status==='done' ? `<div class="m-score">${m.score1} – ${m.score2}</div><div class="m-court">Final</div>` :
+              `<div class="upcoming-badge">⏰ Scheduled</div>`}
+          </div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+function renderBracket(round) {
+  _currentRound = round;
+  const filtered = _allMatches.filter(m=>m.round===round);
+  const wrap = document.getElementById('bracket-view');
+  if (!filtered.length) { wrap.innerHTML=`<div style="color:var(--muted);padding:40px 0;font-size:14px">No matches in this round yet.</div>`; return; }
+  const label = round==='QF'?'Quarter-Finals':round==='SF'?'Semi-Finals':round==='F'?'Final':'Group Stage';
+  wrap.innerHTML = `<div class="b-round">
+    <div class="b-round-label">${label}</div>
+    <div class="b-matches">
+      ${filtered.map((m,i) => {
+        const done = m.status==='done';
+        const w1 = done&&(m.score1||0)>(m.score2||0), w2 = done&&(m.score2||0)>(m.score1||0);
+        return `<div class="b-match">
+          <div class="b-team ${w1?'winner':done?'loser':''}">
+            <span class="b-seed">${i*2+1}</span>
+            <span class="b-team-name ${!m.team1||m.team1==='TBD'?'tbd':''}">${m.team1||'TBD'}</span>
+            ${done?`<span class="b-score ${w1?'win':'lose'}">${m.score1}</span>`:`<span style="color:var(--muted);font-size:12px;font-family:'Space Mono',monospace">—</span>`}
+          </div>
+          <div class="b-team ${w2?'winner':done?'loser':''}">
+            <span class="b-seed">${i*2+2}</span>
+            <span class="b-team-name ${!m.team2||m.team2==='TBD'?'tbd':''}">${m.team2||'TBD'}</span>
+            ${done?`<span class="b-score ${w2?'win':'lose'}">${m.score2}</span>`:`<span style="color:var(--muted);font-size:12px;font-family:'Space Mono',monospace">—</span>`}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function switchBracket(btn, round) {
+  document.querySelectorAll('.bracket-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderBracket(round);
+}
+
+// ── MY ACCOUNT ──
+async function loadMyAccount() {
+  if (!currentUser || !currentUserProfile) return;
+  document.getElementById('my-account').classList.add('show');
+  document.getElementById('my-acc-link').style.display = '';
+  const name = currentUserProfile.full_name || currentUser.email;
+  const init = name[0].toUpperCase();
+  const color = '#00e5ff';
+  // Load user's registrations
+  const regSnap = await db.collection('registrations')
+    .where('user_id','==', currentUser.uid)
+    .orderBy('created_at','desc').get();
+  const regs = regSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+  // Enrich with tournament names
+  const tNames = {};
+  _allTournaments.forEach(t => tNames[t.id] = t.name);
+  document.getElementById('profile-header').innerHTML = `
+    <div class="profile-avatar-large" style="background:${color}18;color:${color}">${init}</div>
+    <div>
+      <div class="profile-name">${name}</div>
+      <div class="profile-email">${currentUserProfile.email} · ${currentUserProfile.level||'—'} · ${currentUserProfile.club||'Independent'}</div>
+      <div class="profile-stats">
+        <div class="profile-stat-item"><div class="num">${regs.length}</div><div class="lbl">Registrations</div></div>
+        <div class="profile-stat-item"><div class="num">${currentUserProfile.level||'—'}</div><div class="lbl">Level</div></div>
+      </div>
+    </div>`;
+  const regHtml = regs.length ? regs.map(r => `
+    <div class="reg-item">
+      <div><div class="reg-name">${tNames[r.tournament_id]||'Tournament'}</div><div class="reg-status">${r.p1_level||''} · ${r.team_name||'Individual'}</div></div>
+      <span class="lb-badge ${r.status==='approved'?'ba':r.status==='rejected'?'ab-bad':'ab-warn'}">${r.status}</span>
+    </div>`) : '<p style="color:var(--muted);font-size:13px">No registrations yet.</p>';
+  document.getElementById('profile-body').innerHTML = `
+    <div class="profile-card">
+      <div class="profile-card-title">My Registrations</div>
+      ${regHtml}
+    </div>
+    <div class="profile-card">
+      <div class="profile-card-title">Account Info</div>
+      <div class="reg-item"><div class="reg-name">Full Name</div><div class="reg-status">${currentUserProfile.full_name||'—'}</div></div>
+      <div class="reg-item"><div class="reg-name">Phone</div><div class="reg-status">${currentUserProfile.phone||'—'}</div></div>
+      <div class="reg-item"><div class="reg-name">Skill Level</div><div class="reg-status">${currentUserProfile.level||'—'}</div></div>
+      <div class="reg-item"><div class="reg-name">Club</div><div class="reg-status">${currentUserProfile.club||'Independent'}</div></div>
+    </div>`;
+}
+
+// ── ADMIN ──
+const ADMIN_EMAIL = 'adham.morsi007@gmail.com'; // ← your admin email
+
+async function doAdminLogin() {
+  const err = document.getElementById('adm-login-err');
+  err.classList.remove('show');
+  const user = auth.currentUser;
+  if (!user) {
+    err.innerHTML = 'You must be signed in first. <a style="color:var(--accent);cursor:pointer;font-weight:700" onclick="closeModal(\'admin-login\');openModal(\'login\')">Sign in here</a>';
+    err.classList.add('show'); return;
+  }
+  if (user.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+    err.textContent = 'Access denied. This is not the admin account.';
+    err.classList.add('show'); return;
+  }
+  closeModal('admin-login');
+  document.getElementById('admin-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  loadAdmOverview();
+  showToast('Admin access granted', 'Welcome to the control panel.', '⚙️', 'var(--accent2)');
+}
+function closeAdmin() {
+  document.getElementById('admin-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+  loadTournaments(); loadLeaderboard(); loadMatches();
+}
+function admSwitch(btn, section) {
+  document.querySelectorAll('.adm-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.adm-section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('adm-'+section).classList.add('active');
+  if(section==='overview') loadAdmOverview();
+  if(section==='registrations') loadAdmRegs();
+  if(section==='tournaments') loadAdmTournaments();
+  if(section==='bracket-schedule') { bsLoadAllMatches(); }
+  if(section==='matches') loadAdmMatches();
+  if(section==='players') loadAdmPlayers();
+  if(section==='accounts') loadAdmAccounts();
+}
+
+async function loadAdmOverview() {
+  const [regSnap, pendSnap, tSnap, pSnap] = await Promise.all([
+    db.collection('registrations').get(),
+    db.collection('registrations').where('status','==','pending').get(),
+    db.collection('tournaments').get(),
+    db.collection('players').get(),
+  ]);
+  document.getElementById('as-regs').textContent        = regSnap.size;
+  document.getElementById('as-pending').textContent     = pendSnap.size;
+  document.getElementById('as-tournaments').textContent = tSnap.size;
+  document.getElementById('as-players').textContent     = pSnap.size;
+  // Recent registrations
+  const recents = await db.collection('registrations').orderBy('created_at','desc').limit(6).get();
+  const tNames = {}; tSnap.docs.forEach(d => tNames[d.id] = d.data().name);
+  const tbody = document.getElementById('adm-recent-regs');
+  if (recents.empty) { tbody.innerHTML='<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:20px">No registrations yet.</td></tr>'; return; }
+  tbody.innerHTML = recents.docs.map(d => { const r=d.data(); return `<tr>
+    <td>${r.p1_name}</td><td>${tNames[r.tournament_id]||'—'}</td><td>${r.p1_level||'—'}</td>
+    <td><span class="ab ${r.status==='approved'?'ab-ok':r.status==='rejected'?'ab-bad':'ab-warn'}">${r.status}</span></td>
+    <td style="color:var(--muted);font-size:11px">${r.created_at?.toDate?.()?.toLocaleDateString()||'—'}</td>
+  </tr>`; }).join('');
+}
+
+async function loadAdmRegs() {
+  const [regSnap, tSnap] = await Promise.all([
+    db.collection('registrations').orderBy('created_at','desc').get(),
+    db.collection('tournaments').get()
+  ]);
+  const tNames = {}; tSnap.docs.forEach(d => tNames[d.id] = d.data().name);
+  const tbody = document.getElementById('adm-all-regs');
+  if (regSnap.empty) { tbody.innerHTML='<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:20px">No registrations.</td></tr>'; return; }
+  tbody.innerHTML = regSnap.docs.map(d => { const r=d.data(); return `<tr>
+    <td>${r.p1_name}<br><span style="color:var(--muted);font-size:11px">${r.p1_email||''}</span></td>
+    <td>${r.p2_name?.trim()||'—'}</td>
+    <td>${tNames[r.tournament_id]||'—'}</td>
+    <td>${r.p1_level||'—'}</td>
+    <td><span class="ab ${r.status==='approved'?'ab-ok':r.status==='rejected'?'ab-bad':'ab-warn'}">${r.status}</span></td>
+    <td>
+      <button class="act act-b" onclick="openEditReg('${d.id}')">Edit</button>
+      <button class="act act-g" onclick="setRegStatus('${d.id}','approved')">✓</button>
+      <button class="act act-r" onclick="setRegStatus('${d.id}','rejected')">✗</button>
+    </td>
+  </tr>`; }).join('');
+}
+async function setRegStatus(id, status) {
+  await db.collection('registrations').doc(id).update({ status });
+  showToast(status==='approved'?'Approved!':'Rejected','Registration updated.',status==='approved'?'✅':'❌');
+  loadAdmRegs(); loadAdmOverview();
+}
+async function openEditReg(id) {
+  const snap = await db.collection('registrations').doc(id).get();
+  if (!snap.exists) return;
+  const r = snap.data();
+  document.getElementById('er-id').value = id;
+  document.getElementById('er-p1name').value = r.p1_name||'';
+  document.getElementById('er-p1email').value = r.p1_email||'';
+  document.getElementById('er-p2name').value = r.p2_name||'';
+  document.getElementById('er-p2email').value = r.p2_email||'';
+  document.getElementById('er-team').value = r.team_name||'';
+  document.getElementById('er-notes').value = r.notes||'';
+  document.getElementById('er-status').value = r.status||'pending';
+  openModal('edit-reg');
+}
+async function saveEditReg() {
+  const id = document.getElementById('er-id').value;
+  await db.collection('registrations').doc(id).update({
+    p1_name: document.getElementById('er-p1name').value.trim(),
+    p1_email: document.getElementById('er-p1email').value.trim(),
+    p2_name: document.getElementById('er-p2name').value.trim(),
+    p2_email: document.getElementById('er-p2email').value.trim(),
+    team_name: document.getElementById('er-team').value.trim(),
+    notes: document.getElementById('er-notes').value.trim(),
+    status: document.getElementById('er-status').value,
+  });
+  showToast('Saved!','Registration updated.','✅');
+  closeModal('edit-reg');
+  loadAdmRegs(); loadAdmOverview();
+}
+
+async function loadAdmTournaments() {
+  const snap = await db.collection('tournaments').orderBy('created_at','desc').get();
+  const tbody = document.getElementById('adm-tournaments-body');
+  if (snap.empty) { tbody.innerHTML='<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:20px">No tournaments yet.</td></tr>'; return; }
+  tbody.innerHTML = snap.docs.map(d => { const t=d.data(); return `<tr>
+    <td><strong>${t.name}</strong></td><td>${t.date||'—'}</td><td>${t.location||'—'}</td>
+    <td><span class="ab ${t.status==='open'?'ab-ok':t.status==='full'?'ab-bad':'ab-warn'}">${t.status}</span></td>
+    <td>
+      <button class="act act-b" onclick="openEditTournament('${d.id}')">Edit</button>
+      <button class="act act-r" onclick="delTournament('${d.id}')">Delete</button>
+    </td>
+  </tr>`; }).join('');
+}
+async function openEditTournament(id) {
+  const snap = await db.collection('tournaments').doc(id).get();
+  if (!snap.exists) return;
+  const t = snap.data();
+  document.getElementById('et-id').value = id;
+  document.getElementById('et-name').value = t.name||'';
+  document.getElementById('et-cat').value = t.category||'Singles';
+  document.getElementById('et-date').value = t.date||'';
+  document.getElementById('et-loc').value = t.location||'';
+  document.getElementById('et-prize').value = t.prize||'';
+  document.getElementById('et-level').value = t.level||'A';
+  document.getElementById('et-max').value = t.max_teams||32;
+  document.getElementById('et-status').value = t.status||'open';
+  openModal('edit-tournament');
+}
+async function saveEditTournament() {
+  const id = document.getElementById('et-id').value;
+  await db.collection('tournaments').doc(id).update({
+    name:      document.getElementById('et-name').value.trim(),
+    category:  document.getElementById('et-cat').value,
+    date:      document.getElementById('et-date').value.trim(),
+    location:  document.getElementById('et-loc').value.trim(),
+    prize:     document.getElementById('et-prize').value.trim(),
+    level:     document.getElementById('et-level').value,
+    max_teams: parseInt(document.getElementById('et-max').value)||32,
+    status:    document.getElementById('et-status').value,
+  });
+  showToast('Saved!','Tournament updated.','🏆');
+  closeModal('edit-tournament');
+  loadAdmTournaments(); loadTournaments();
+}
+async function addTournament() {
+  const name = document.getElementById('tn-name').value.trim();
+  if (!name) { showToast('Error','Name is required.','⚠️','var(--accent2)'); return; }
+  await db.collection('tournaments').add({
+    name, category: document.getElementById('tn-cat').value,
+    date:     document.getElementById('tn-date').value.trim(),
+    location: document.getElementById('tn-loc').value.trim(),
+    prize:    document.getElementById('tn-prize').value.trim(),
+    level:    document.getElementById('tn-level').value,
+    max_teams: parseInt(document.getElementById('tn-max').value)||32,
+    status:   document.getElementById('tn-status').value,
+    created_at: firebase.firestore.FieldValue.serverTimestamp()
+  });
+  showToast('Added!','Tournament created.','🏆');
+  ['tn-name','tn-date','tn-loc','tn-prize'].forEach(id=>document.getElementById(id).value='');
+  loadAdmTournaments();
+}
+async function delTournament(id) {
+  if (!confirm('Delete this tournament?')) return;
+  await db.collection('tournaments').doc(id).delete();
+  showToast('Deleted','Tournament removed.','🗑️','var(--accent2)');
+  loadAdmTournaments();
+}
+
+async function loadAdmMatches() {
+  const snap = await db.collection('matches').orderBy('created_at','desc').get();
+  const tbody = document.getElementById('adm-matches-body');
+  if (snap.empty) { tbody.innerHTML='<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:20px">No matches yet.</td></tr>'; return; }
+  tbody.innerHTML = snap.docs.map(d => { const m=d.data(); return `<tr>
+    <td>${m.team1} vs ${m.team2}</td>
+    <td style="font-family:'Space Mono',monospace">${m.status==='done'?`${m.score1}–${m.score2}`:'—'}</td>
+    <td>${m.round}</td>
+    <td style="color:var(--muted);font-size:11px">${m.match_date||''} ${m.match_time||''}</td>
+    <td><span class="ab ${m.status==='done'?'ab-ok':m.status==='live'?'ab-bad':'ab-warn'}">${m.status}</span></td>
+    <td>
+      <button class="act act-b" onclick="openEditMatch('${d.id}')">Edit</button>
+      <button class="act act-r" onclick="delMatch('${d.id}')">Delete</button>
+    </td>
+  </tr>`; }).join('');
+}
+async function openEditMatch(id) {
+  const snap = await db.collection('matches').doc(id).get();
+  if (!snap.exists) return;
+  const m = snap.data();
+  document.getElementById('em-id').value = id;
+  document.getElementById('em-t1').value = m.team1||'';
+  document.getElementById('em-t2').value = m.team2||'';
+  document.getElementById('em-s1').value = m.score1??'';
+  document.getElementById('em-s2').value = m.score2??'';
+  document.getElementById('em-round').value = m.round||'QF';
+  document.getElementById('em-court').value = m.court||'';
+  document.getElementById('em-date').value = m.match_date||'';
+  document.getElementById('em-time').value = m.match_time||'';
+  document.getElementById('em-status').value = m.status||'upcoming';
+  openModal('edit-match');
+}
+async function saveEditMatch() {
+  const id = document.getElementById('em-id').value;
+  const s1val = document.getElementById('em-s1').value;
+  const s2val = document.getElementById('em-s2').value;
+  const updates = {
+    team1: document.getElementById('em-t1').value.trim(),
+    team2: document.getElementById('em-t2').value.trim(),
+    score1: s1val!==''?parseInt(s1val):null,
+    score2: s2val!==''?parseInt(s2val):null,
+    round: document.getElementById('em-round').value,
+    court: document.getElementById('em-court').value.trim(),
+    match_date: document.getElementById('em-date').value.trim(),
+    match_time: document.getElementById('em-time').value.trim(),
+    status: document.getElementById('em-status').value,
+  };
+  await db.collection('matches').doc(id).update(updates);
+  // Update in-memory arrays so public views refresh immediately
+  const idx = _allMatches.findIndex(m => m.id === id);
+  if (idx !== -1) _allMatches[idx] = { ..._allMatches[idx], ...updates };
+  const idx2 = _bsMatches.findIndex(m => m.id === id);
+  if (idx2 !== -1) _bsMatches[idx2] = { ..._bsMatches[idx2], ...updates };
+  showToast('Saved!','Match updated.','⚡');
+  closeModal('edit-match');
+  renderBracket(_currentRound);
+  renderSchedule();
+  loadAdmMatches();
+}
+async function addMatch() {
+  const t1=document.getElementById('m-t1').value.trim(), t2=document.getElementById('m-t2').value.trim();
+  if (!t1||!t2) { showToast('Error','Both teams required.','⚠️','var(--accent2)'); return; }
+  await db.collection('matches').add({
+    team1:t1, team2:t2,
+    score1: parseInt(document.getElementById('m-s1').value)||null,
+    score2: parseInt(document.getElementById('m-s2').value)||null,
+    round:  document.getElementById('m-round').value,
+    court:  document.getElementById('m-court').value.trim(),
+    match_date: document.getElementById('m-date').value.trim(),
+    match_time: document.getElementById('m-time').value.trim(),
+    status: document.getElementById('m-status').value,
+    created_at: firebase.firestore.FieldValue.serverTimestamp()
+  });
+  showToast('Saved!','Match added.','⚡');
+  ['m-t1','m-t2','m-s1','m-s2','m-court','m-date','m-time'].forEach(id=>document.getElementById(id).value='');
+  loadAdmMatches();
+}
+async function delMatch(id) {
+  if (!confirm('Delete?')) return;
+  await db.collection('matches').doc(id).delete();
+  showToast('Deleted','Match removed.','🗑️','var(--accent2)');
+  loadAdmMatches();
+}
+
+async function loadAdmPlayers() {
+  const snap = await db.collection('players').orderBy('points','desc').get();
+  const tbody = document.getElementById('adm-players-body');
+  if (snap.empty) { tbody.innerHTML='<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:20px">No players.</td></tr>'; return; }
+  tbody.innerHTML = snap.docs.map(d => { const p=d.data(); return `<tr>
+    <td>${p.name}</td><td>${p.partner||'—'}</td><td>${p.level}</td>
+    <td style="color:var(--accent);font-family:'Bebas Neue',sans-serif;font-size:20px">${p.points||0}</td>
+    <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--muted)">${p.wins||0}W/${p.losses||0}L</td>
+    <td><button class="act act-r" onclick="delPlayer('${d.id}')">Delete</button></td>
+  </tr>`; }).join('');
+}
+async function addPlayer() {
+  const name = document.getElementById('pl-name').value.trim();
+  if (!name) { showToast('Error','Name required.','⚠️','var(--accent2)'); return; }
+  const COLORS=['#00e5ff','#ff3d5a','#aaff00','#f5c842','#a78bfa','#fb923c','#34d399','#60a5fa'];
+  await db.collection('players').add({
+    name, partner: document.getElementById('pl-partner').value.trim(),
+    level:   document.getElementById('pl-level').value,
+    points:  parseInt(document.getElementById('pl-pts').value)||0,
+    wins:    parseInt(document.getElementById('pl-wins').value)||0,
+    losses:  parseInt(document.getElementById('pl-losses').value)||0,
+    color:   COLORS[Math.floor(Math.random()*COLORS.length)],
+    titles:  0,
+    form:    JSON.stringify(['W','W','L','W','W']),
+    created_at: firebase.firestore.FieldValue.serverTimestamp()
+  });
+  showToast('Added!','Player added.','🎾');
+  ['pl-name','pl-partner'].forEach(id=>document.getElementById(id).value='');
+  ['pl-pts','pl-wins','pl-losses'].forEach(id=>document.getElementById(id).value='0');
+  loadAdmPlayers();
+}
+async function delPlayer(id) {
+  if (!confirm('Delete player?')) return;
+  await db.collection('players').doc(id).delete();
+  showToast('Deleted','Player removed.','🗑️','var(--accent2)');
+  loadAdmPlayers();
+}
+
+async function loadAdmAccounts() {
+  const snap = await db.collection('user_profiles').orderBy('created_at','desc').get();
+  const tbody = document.getElementById('adm-accounts-body');
+  if (snap.empty) { tbody.innerHTML='<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:20px">No accounts yet.</td></tr>'; return; }
+  tbody.innerHTML = snap.docs.map(d => { const u=d.data(); return `<tr>
+    <td><strong>${u.full_name||'—'}</strong></td>
+    <td style="color:var(--muted);font-size:12px">${u.email}</td>
+    <td><span class="ab ${u.level==='Advanced'?'ba':u.level==='Intermediate'?'bb':'bc'}">${u.level||'—'}</span></td>
+    <td style="color:var(--muted)">${u.club||'—'}</td>
+    <td style="color:var(--muted);font-size:11px">${u.created_at?.toDate?.()?.toLocaleDateString()||'—'}</td>
+  </tr>`; }).join('');
+}
+
+// ── BRACKET & SCHEDULE EDITOR (ADMIN) ──
+let _bsMatches = [];   // admin copy of all matches
+let _bsCurrentRound = 'QF';
+
+function bsSwitch(panel) {
+  document.getElementById('bs-bracket-panel').style.display  = panel==='bracket'  ? '' : 'none';
+  document.getElementById('bs-schedule-panel').style.display = panel==='schedule' ? '' : 'none';
+  const tb = document.getElementById('bs-tab-bracket');
+  const ts = document.getElementById('bs-tab-schedule');
+  tb.style.background = panel==='bracket'  ? 'var(--accent)'  : 'var(--surface2)';
+  tb.style.color      = panel==='bracket'  ? 'var(--bg)'      : 'var(--muted)';
+  tb.style.border     = panel==='bracket'  ? 'none'           : '1px solid var(--border)';
+  ts.style.background = panel==='schedule' ? 'var(--accent)'  : 'var(--surface2)';
+  ts.style.color      = panel==='schedule' ? 'var(--bg)'      : 'var(--muted)';
+  ts.style.border     = panel==='schedule' ? 'none'           : '1px solid var(--border)';
+}
+
+async function bsLoadAllMatches() {
+  const snap = await db.collection('matches').orderBy('created_at','desc').get();
+  if (!snap.empty) {
+    _bsMatches = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } else {
+    _bsMatches = TEST_MATCHES.map(m => ({ ...m }));
+  }
+  bsRenderBracketList(_bsCurrentRound);
+  bsRenderScheduleList();
+}
+
+function bsLoadRound(btn, round) {
+  _bsCurrentRound = round;
+  document.querySelectorAll('.bs-rtab').forEach(b => { b.classList.remove('active-rtab'); });
+  btn.classList.add('active-rtab');
+  bsRenderBracketList(round);
+}
+
+function bsRenderBracketList(round) {
+  const matches = _bsMatches.filter(m => m.round === round);
+  const wrap = document.getElementById('bs-bracket-list');
+  if (!matches.length) {
+    wrap.innerHTML = `<div style="color:var(--muted);padding:24px;text-align:center;font-size:13px">No matches in this round. Add them in the Matches tab first.</div>`;
+    return;
+  }
+  wrap.innerHTML = matches.map(m => bsBuildMatchCard(m, 'bracket')).join('');
+}
+
+function bsRenderScheduleList() {
+  const statusF = document.getElementById('bs-filter-status')?.value || 'all';
+  const roundF  = document.getElementById('bs-filter-round')?.value  || 'all';
+  let matches = _bsMatches;
+  if (statusF !== 'all') matches = matches.filter(m => m.status === statusF);
+  if (roundF  !== 'all') matches = matches.filter(m => m.round  === roundF);
+  // Sort by date then time
+  matches = [...matches].sort((a,b) => {
+    const da = (a.match_date||'') + ' ' + (a.match_time||'');
+    const db2 = (b.match_date||'') + ' ' + (b.match_time||'');
+    return da.localeCompare(db2);
+  });
+  const wrap = document.getElementById('bs-schedule-list');
+  if (!matches.length) {
+    wrap.innerHTML = `<div style="color:var(--muted);padding:24px;text-align:center;font-size:13px">No matches match the filter.</div>`;
+    return;
+  }
+  wrap.innerHTML = matches.map(m => bsBuildMatchCard(m, 'schedule')).join('');
+}
+
+function bsBuildMatchCard(m, context) {
+  const statusColor = m.status==='done' ? 'var(--accent3)' : m.status==='live' ? 'var(--accent2)' : 'var(--gold)';
+  const scoreDisplay = m.status==='done' ? `<strong style="color:var(--accent3);font-family:'Bebas Neue',sans-serif;font-size:18px">${m.score1??'–'} – ${m.score2??'–'}</strong>` : '';
+  return `<div class="bs-match-row" id="bsrow-${m.id}">
+    <div class="bs-match-info">
+      <div class="bs-match-teams">${m.team1||'TBD'} <span style="color:var(--muted);font-weight:400">vs</span> ${m.team2||'TBD'} ${scoreDisplay}</div>
+      <div class="bs-match-meta">${m.round} · ${m.match_date||'No date'} ${m.match_time||''} · ${m.court||'No court'} · <span style="color:${statusColor}">${m.status}</span></div>
+    </div>
+    <div style="display:flex;gap:6px;flex-shrink:0">
+      <button class="act act-b" onclick="bsOpenEdit('${m.id}','${context}')">✏ Edit</button>
+      <button class="act act-r" onclick="bsDeleteMatch('${m.id}','${context}')">🗑</button>
+    </div>
+    <div class="bs-match-edit" id="bsedit-${m.id}">
+      <div class="f-row">
+        <div><label class="f-label">Team 1</label><input id="bst1-${m.id}" value="${m.team1||''}"></div>
+        <div><label class="f-label">Team 2</label><input id="bst2-${m.id}" value="${m.team2||''}"></div>
+      </div>
+      <div class="f-row">
+        <div><label class="f-label">Score 1</label><input type="number" id="bss1-${m.id}" value="${m.score1??''}"></div>
+        <div><label class="f-label">Score 2</label><input type="number" id="bss2-${m.id}" value="${m.score2??''}"></div>
+      </div>
+      <div class="f-row">
+        <div><label class="f-label">Round</label>
+          <select id="bsrnd-${m.id}">
+            ${['QF','SF','F','Group'].map(r=>`<option value="${r}" ${m.round===r?'selected':''}>${r==='QF'?'Quarter-Finals':r==='SF'?'Semi-Finals':r==='F'?'Final':'Groups'}</option>`).join('')}
+          </select>
+        </div>
+        <div><label class="f-label">Court</label><input id="bscrt-${m.id}" value="${m.court||''}"></div>
+      </div>
+      <div class="f-row">
+        <div><label class="f-label">Date</label><input id="bsdt-${m.id}" value="${m.match_date||''}" placeholder="Sat Jun 13"></div>
+        <div><label class="f-label">Time</label><input id="bstm-${m.id}" value="${m.match_time||''}" placeholder="10:00 AM"></div>
+      </div>
+      <div><label class="f-label">Status</label>
+        <select id="bsst-${m.id}">
+          ${['upcoming','live','done'].map(s=>`<option value="${s}" ${m.status===s?'selected':''}>${s.charAt(0).toUpperCase()+s.slice(1)}</option>`).join('')}
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button class="bs-save-btn" onclick="bsSaveMatch('${m.id}','${context}')">💾 SAVE</button>
+        <button class="bs-cancel-btn" onclick="bsCloseEdit('${m.id}')">Cancel</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function bsOpenEdit(id, context) {
+  // Close any other open edits first
+  document.querySelectorAll('.bs-match-edit.open').forEach(el => el.classList.remove('open'));
+  document.getElementById('bsedit-'+id).classList.add('open');
+}
+function bsCloseEdit(id) {
+  document.getElementById('bsedit-'+id).classList.remove('open');
+}
+
+async function bsSaveMatch(id, context) {
+  const s1val = document.getElementById('bss1-'+id).value;
+  const s2val = document.getElementById('bss2-'+id).value;
+  const updates = {
+    team1:      document.getElementById('bst1-'+id).value.trim(),
+    team2:      document.getElementById('bst2-'+id).value.trim(),
+    score1:     s1val !== '' ? parseInt(s1val) : null,
+    score2:     s2val !== '' ? parseInt(s2val) : null,
+    round:      document.getElementById('bsrnd-'+id).value,
+    court:      document.getElementById('bscrt-'+id).value.trim(),
+    match_date: document.getElementById('bsdt-'+id).value.trim(),
+    match_time: document.getElementById('bstm-'+id).value.trim(),
+    status:     document.getElementById('bsst-'+id).value,
+  };
+  try {
+    // Try Firestore first; if the match is a static/test match it won't exist
+    const ref = db.collection('matches').doc(id);
+    const snap = await ref.get();
+    if (snap.exists) {
+      await ref.update(updates);
+    } else {
+      // Create it (was a test match)
+      await db.collection('matches').add({ ...updates, created_at: firebase.firestore.FieldValue.serverTimestamp() });
+    }
+    // Update in-memory arrays
+    const idx = _bsMatches.findIndex(m => m.id === id);
+    if (idx !== -1) _bsMatches[idx] = { ..._bsMatches[idx], ...updates };
+    const idx2 = _allMatches.findIndex(m => m.id === id);
+    if (idx2 !== -1) _allMatches[idx2] = { ..._allMatches[idx2], ...updates };
+    bsCloseEdit(id);
+    showToast('Saved!', `${updates.team1} vs ${updates.team2} updated.`, '⚡');
+    // Re-render public bracket & schedule
+    renderBracket(_currentRound);
+    renderSchedule();
+    // Re-render admin view
+    if (context === 'bracket') bsRenderBracketList(_bsCurrentRound);
+    else bsRenderScheduleList();
+  } catch(e) {
+    showToast('Error', e.message, '❌', 'var(--accent2)');
+  }
+}
+
+async function bsDeleteMatch(id, context) {
+  if (!confirm('Delete this match?')) return;
+  try {
+    await db.collection('matches').doc(id).delete();
+  } catch(e) { /* static test match, just remove from memory */ }
+  _bsMatches = _bsMatches.filter(m => m.id !== id);
+  _allMatches = _allMatches.filter(m => m.id !== id);
+  renderBracket(_currentRound);
+  renderSchedule();
+  showToast('Deleted', 'Match removed.', '🗑️', 'var(--accent2)');
+  if (context === 'bracket') bsRenderBracketList(_bsCurrentRound);
+  else bsRenderScheduleList();
+}
+
+// ── INIT ──
+(async () => {
+  await Promise.all([loadTournaments(), loadLeaderboard(), loadMatches()]);
+  // Firebase auth state is handled by onAuthStateChanged above
+  // which fires automatically on page load if a session exists
+})();
+</script>
+<!-- EDIT TOURNAMENT MODAL (ADMIN) -->
+<div class="modal-overlay" id="modal-edit-tournament">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">EDIT TOURNAMENT</div><button class="modal-x" onclick="closeModal('edit-tournament')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="et-id">
+      <div class="f-row"><div class="f-group"><label class="f-label">Name</label><input class="f-input" id="et-name"></div><div class="f-group"><label class="f-label">Category</label><select class="f-input" id="et-cat"><option>Singles</option><option>Doubles</option><option>Mixed</option><option>Open</option></select></div></div>
+      <div class="f-row"><div class="f-group"><label class="f-label">Date</label><input class="f-input" id="et-date" placeholder="Jun 20–22, 2026"></div><div class="f-group"><label class="f-label">Location</label><input class="f-input" id="et-loc"></div></div>
+      <div class="f-row"><div class="f-group"><label class="f-label">Prize</label><input class="f-input" id="et-prize"></div><div class="f-group"><label class="f-label">Level</label><select class="f-input" id="et-level"><option>Beginner</option><option>A</option><option>B</option><option>C</option><option>A+B</option><option>All Levels</option></select></div></div>
+      <div class="f-row"><div class="f-group"><label class="f-label">Max Teams</label><input class="f-input" type="number" id="et-max"></div><div class="f-group"><label class="f-label">Status</label><select class="f-input" id="et-status"><option value="open">Open</option><option value="upcoming">Upcoming</option><option value="full">Full</option></select></div></div>
+      <button class="f-submit" onclick="saveEditTournament()">SAVE CHANGES →</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT REGISTRATION/TEAM MODAL (ADMIN) -->
+<div class="modal-overlay" id="modal-edit-reg">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">EDIT REGISTRATION</div><button class="modal-x" onclick="closeModal('edit-reg')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="er-id">
+      <div class="f-section">Player 1</div>
+      <div class="f-row">
+        <div class="f-group"><label class="f-label">Name</label><input class="f-input" id="er-p1name"></div>
+        <div class="f-group"><label class="f-label">Email</label><input class="f-input" id="er-p1email"></div>
+      </div>
+      <div class="f-section">Player 2 / Partner</div>
+      <div class="f-row">
+        <div class="f-group"><label class="f-label">Name</label><input class="f-input" id="er-p2name" placeholder="Leave blank for singles"></div>
+        <div class="f-group"><label class="f-label">Email</label><input class="f-input" id="er-p2email"></div>
+      </div>
+      <div class="f-row">
+        <div class="f-group"><label class="f-label">Team / Club</label><input class="f-input" id="er-team"></div>
+        <div class="f-group"><label class="f-label">Status</label><select class="f-input" id="er-status"><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="rejected">Rejected</option></select></div>
+      </div>
+      <div class="f-group"><label class="f-label">Notes</label><textarea class="f-input" id="er-notes"></textarea></div>
+      <button class="f-submit" onclick="saveEditReg()">SAVE CHANGES →</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MATCH MODAL (ADMIN) -->
+<div class="modal-overlay" id="modal-edit-match">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">EDIT MATCH</div><button class="modal-x" onclick="closeModal('edit-match')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="em-id">
+      <div class="f-row"><div class="f-group"><label class="f-label">Team 1</label><input class="f-input" id="em-t1"></div><div class="f-group"><label class="f-label">Team 2</label><input class="f-input" id="em-t2"></div></div>
+      <div class="f-row"><div class="f-group"><label class="f-label">Score 1</label><input class="f-input" type="number" id="em-s1"></div><div class="f-group"><label class="f-label">Score 2</label><input class="f-input" type="number" id="em-s2"></div></div>
+      <div class="f-row"><div class="f-group"><label class="f-label">Round</label><select class="f-input" id="em-round"><option>QF</option><option>SF</option><option>F</option><option>Group</option></select></div><div class="f-group"><label class="f-label">Court</label><input class="f-input" id="em-court"></div></div>
+      <div class="f-row"><div class="f-group"><label class="f-label">Date</label><input class="f-input" id="em-date" placeholder="Sat Jun 13"></div><div class="f-group"><label class="f-label">Time</label><input class="f-input" id="em-time" placeholder="10:00 AM"></div></div>
+      <div class="f-group"><label class="f-label">Status</label><select class="f-input" id="em-status"><option value="upcoming">Upcoming</option><option value="live">Live</option><option value="done">Done</option></select></div>
+      <button class="f-submit" onclick="saveEditMatch()">SAVE CHANGES →</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
